@@ -110,6 +110,26 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
 #toast{position:fixed;bottom:18px;right:18px;background:var(--navy);color:#fff;padding:8px 14px;border-radius:var(--r);font-size:.78rem;z-index:9999;transform:translateY(5px);opacity:0;transition:all .2s;pointer-events:none;max-width:240px;box-shadow:var(--sh2);}
 #toast.show{transform:none;opacity:1;}#toast.ok{background:var(--grn);}
 
+/* ── 首頁 ── */
+.hm-hello{font-size:1rem;font-weight:600;color:var(--navy);margin-bottom:12px;}
+.hm-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px;}
+.hm-tile{background:var(--w);border:1px solid var(--bdr);border-radius:var(--rl);padding:12px 14px;cursor:pointer;box-shadow:var(--sh);transition:border-color .12s;}
+.hm-tile:hover{border-color:var(--blue2);}
+.hm-tile .n{font-size:1.6rem;font-weight:700;color:var(--navy);line-height:1.1;font-variant-numeric:tabular-nums;}
+.hm-tile .l{font-size:.72rem;color:var(--muted);margin-top:4px;line-height:1.4;}
+.hm-tile.warn{border-color:var(--abr);background:var(--abg);}.hm-tile.warn .n{color:var(--amb);}
+.hm-tile.alert{border-color:var(--rbr);background:var(--rbg);}.hm-tile.alert .n{color:var(--red);}
+.hm-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;}
+.hm-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--bdr);font-size:.8rem;color:var(--txt);}
+.hm-row:last-child{border-bottom:none;}
+.hm-time{font-variant-numeric:tabular-nums;color:var(--navy);font-weight:600;min-width:92px;font-size:.75rem;flex-shrink:0;}
+.hm-main{flex:1;min-width:0;line-height:1.5;}
+.hm-sub{font-size:.7rem;color:var(--muted);margin-top:1px;line-height:1.5;}
+.hm-day{padding:6px 14px;background:var(--bg2);font-size:.7rem;font-weight:600;color:var(--muted);border-bottom:1px solid var(--bdr);}
+.hm-empty{padding:18px;text-align:center;color:var(--light);font-size:.78rem;}
+.urg{background:var(--rbg);color:var(--red);border:1px solid var(--rbr);}
+.chip.urgent,.wev.urgent{background:var(--rbg)!important;color:var(--red)!important;border-left:2px solid #ef4444!important;}
+
 /* ── 分頁列（同一功能群組內切換）與通知數字 ── */
 .gtabs{display:flex;gap:2px;padding:0 16px;background:var(--w);border-bottom:1px solid var(--bdr);overflow-x:auto;flex-shrink:0;scrollbar-width:none;}
 .gtabs::-webkit-scrollbar{display:none;}
@@ -136,6 +156,10 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
   .sb{position:fixed;left:-260px;top:0;bottom:0;width:250px;z-index:950;transition:left .25s ease;}
   .sb.mob-open{left:0;box-shadow:4px 0 24px rgba(0,0,0,.35);}
   #app.show .mob-nav{display:flex;}
+  .hm-grid{grid-template-columns:1fr;}
+  .hm-tiles{grid-template-columns:repeat(2,1fr);gap:8px;}
+  .hm-row{padding:9px 10px;gap:8px;flex-wrap:wrap;}
+  .hm-time{min-width:82px;}
   .gtabs{padding:0 6px;}
   .gtab{padding:11px 12px 9px;font-size:.8rem;}
   .main{width:100%;min-width:0;min-height:0;padding:0 0 calc(56px + env(safe-area-inset-bottom));}
@@ -275,7 +299,7 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
     <div class="sb-ftxt"><span class="sync-dot" id="sync-dot"></span>易學國文</div>
     <button class="logout-btn" onclick="doLogout()">登出</button>
   </div>
-  <div style="font-size:.54rem;color:rgba(255,255,255,.15);text-align:center;padding:6px 0 10px;letter-spacing:.5px;border-top:1px solid rgba(255,255,255,.05)">最後維護：2026/12/01　v111</div>
+  <div style="font-size:.54rem;color:rgba(255,255,255,.15);text-align:center;padding:6px 0 10px;letter-spacing:.5px;border-top:1px solid rgba(255,255,255,.05)">最後維護：2026/12/04　v114</div>
 </nav>
 <div class="mob-nav" id="mob-nav"></div>
 <div id="mob-sb-overlay" onclick="toggleMobSidebar()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:900"></div>
@@ -287,7 +311,8 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
   <div class="gtabs" id="gtabs" style="display:none"></div>
   <div class="content">
 
-    <div id="pg-cal" class="pg">
+    <div id="pg-home" class="pg" style="display:none"><div id="home-body"></div></div>
+    <div id="pg-cal" class="pg" style="display:none">
       <div class="cal-wrap">
         <div class="cal-bar">
           <div class="cal-nav">
@@ -337,6 +362,7 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
                 style="font-size:.78rem;padding:4px 10px;border:1px solid var(--bdr);border-radius:6px;width:180px">
               <button class="btn bg bsm" onclick="clearMcSearch()">✕</button>
             </div>
+            <button class="btn bg bsm" onclick="openIcs()">📱 加入手機行事曆</button>
             <div id="mc-cal-ctrl" style="display:none;align-items:center;gap:5px">
               <button class="btn bg bsm" onclick="mcCalStep(-1)">‹</button>
               <div id="mc-cal-lbl" style="font-size:.8rem;font-weight:600;color:var(--navy);min-width:90px;text-align:center"></div>
@@ -518,7 +544,7 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
         <div class="card">
           <div class="ch">
             <div class="ct"><div class="dot"></div>所有師資常態課程</div>
-            <select id="sch-rec-filter" onchange="renderSchRecList()" style="font-size:.77rem;padding:3px 8px;width:auto"></select>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="btn bs bsm" onclick="openSemCopy()">📋 複製到新學期</button><select id="sch-rec-filter" onchange="renderSchRecList()" style="font-size:.77rem;padding:3px 8px;width:auto"></select></div>
           </div>
           <div class="cb" style="padding:0"><div id="sch-rec-list"></div></div>
         </div>
@@ -914,8 +940,9 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
   <div id="take-info"></div>
   <div class="fg" style="margin-top:11px" id="take-name-row">
     <label>代課師資（僅限管理員選擇）</label>
-    <select id="take-sel"></select>
+    <select id="take-sel" onchange="takeConflictHint()"></select>
   </div>
+  <div id="take-conflict"></div>
   <div class="notice" id="take-self-notice" style="margin-top:11px;display:none">您將以「<strong id="take-self-name"></strong>」身份接課</div>
   <div class="fg" style="margin-top:10px">
     <label>代課鐘點費（元/堂）<span style="font-size:.68rem;color:var(--muted)"> — 僅自己可見，不同老師各自填寫</span></label>
@@ -940,17 +967,55 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
 <div class="ov" id="ov-rp"><div class="modal"><div class="mh"><div class="mht" id="rp-t">重設密碼</div><button class="mcls" onclick="closeOv('ov-rp')">✕</button></div><div class="mb"><div class="fg"><label>新密碼</label><input type="text" id="rp-pw"></div></div><div class="mf"><button class="btn bg" onclick="closeOv('ov-rp')">取消</button><button class="btn bn" onclick="doResetPw()">儲存</button></div></div></div>
 <div class="ov" id="ov-firstpw"><div class="modal"><div class="mh"><div class="mht">🔐 首次登入 — 設定密碼</div></div><div class="mb"><div class="notice" style="margin-bottom:10px">歡迎！請設定您的登入密碼。</div><div class="gr" style="margin-bottom:0"><div class="fg"><label>新密碼</label><input type="password" id="fp-pw"></div><div class="fg"><label>確認密碼</label><input type="password" id="fp-pw2"></div></div><div id="fp-err" style="color:var(--red);font-size:.72rem;min-height:14px;margin-top:4px"></div></div><div class="mf"><button class="btn bn" onclick="doFirstPw()">確認設定</button></div></div></div>
 <div class="ov" id="ov-export"><div class="modal"><div class="mh"><div class="mht">📊 匯出段數表</div><button class="mcls" onclick="closeOv('ov-export')">✕</button></div><div class="mb"><div class="gr g2">
-  <div class="fg"><label>師資</label><select id="exp-t"></select></div>
+  <div class="fg"><label>師資</label><select id="exp-t" onchange="renderExpConfirm()"></select></div>
   <div class="fg"><label>匯出範圍</label>
-    <select id="exp-range" onchange="document.getElementById('exp-custom-row').style.display=this.value==='custom'?'flex':'none'">
+    <select id="exp-range" onchange="document.getElementById('exp-custom-row').style.display=this.value==='custom'?'flex':'none';renderExpConfirm()">
       <option value="week">本週</option>
       <option value="month">本月</option>
       <option value="custom">自訂月份</option>
     </select>
   </div>
 </div>
-<div class="fg" id="exp-custom-row" style="display:none;margin-bottom:8px"><label>選擇月份</label><input type="month" id="exp-month"></div>
-<div class="fg"><label>篩選班系（選填，留空則匯出全部）</label><input type="text" id="exp-branch" placeholder="例：文城、自強、北聯…"></div></div><div class="mf"><button class="btn bg" onclick="closeOv('ov-export')">取消</button><button class="btn bn" onclick="doExport()">匯出 Excel</button></div></div></div>
+<div class="fg" id="exp-custom-row" style="display:none;margin-bottom:8px"><label>選擇月份</label><input type="month" id="exp-month" onchange="renderExpConfirm()"></div>
+<div class="fg"><label>篩選班系（選填，留空則匯出全部）</label><input type="text" id="exp-branch" placeholder="例：文城、自強、北聯…"></div>
+<div id="exp-confirm" style="margin-top:10px"></div></div><div class="mf"><button class="btn bg" onclick="closeOv('ov-export')">取消</button><button class="btn bn" id="exp-go" onclick="doExport()">匯出 Excel</button></div></div></div>
+
+<div class="ov" id="ov-conflict"><div class="modal" style="max-width:460px">
+  <div class="mh"><div class="mht">⚠️ 時段衝堂</div><button class="mcls" onclick="conflictAnswer(false)">✕</button></div>
+  <div class="mb">
+    <div id="cf-intro" style="font-size:.82rem;color:var(--navy);line-height:1.7;margin-bottom:10px"></div>
+    <div id="cf-list" style="max-height:240px;overflow:auto;border:1px solid var(--bdr);border-radius:8px"></div>
+    <div class="notice" id="cf-note" style="margin:12px 0 0"></div>
+  </div>
+  <div class="mf"><button class="btn bg" onclick="conflictAnswer(false)">返回修改</button><button class="btn bn" id="cf-ok" onclick="conflictAnswer(true)">確認無誤，仍要排入</button></div>
+</div></div>
+
+<div class="ov" id="ov-ics"><div class="modal" style="max-width:420px">
+  <div class="mh"><div class="mht">📱 加入手機行事曆</div><button class="mcls" onclick="closeOv('ov-ics')">✕</button></div>
+  <div class="mb">
+    <div style="font-size:.8rem;color:var(--navy);line-height:1.7;margin-bottom:10px">把 <strong id="ics-who"></strong> 的課表匯出成行事曆檔，加進手機後會在上課前提醒。</div>
+    <div class="gr g2">
+      <div class="fg"><label>匯出範圍</label><select id="ics-range"><option value="1">今天起 1 個月</option><option value="3" selected>今天起 3 個月</option><option value="6">今天起 6 個月</option></select></div>
+      <div class="fg"><label>上課前提醒</label><select id="ics-alarm"><option value="0">不提醒</option><option value="30" selected>30 分鐘前</option><option value="60">1 小時前</option><option value="120">2 小時前</option></select></div>
+    </div>
+    <div class="notice" style="margin:10px 0 0">iPhone：下載後點開檔案，選「加入全部」。<br>Android／Google 日曆：用電腦開 Google 日曆 → 設定 →「匯入與匯出」選這個檔案。<br>這是匯出當下的課表，之後課程有異動（請假、調課）不會自動更新，需要重新匯出一次。</div>
+  </div>
+  <div class="mf"><button class="btn bg" onclick="closeOv('ov-ics')">取消</button><button class="btn bn" onclick="doIcs()">下載行事曆檔</button></div>
+</div></div>
+
+<div class="ov" id="ov-semcopy"><div class="modal" style="max-width:600px">
+  <div class="mh"><div class="mht">📋 複製常態課到新學期</div><button class="mcls" onclick="closeOv('ov-semcopy')">✕</button></div>
+  <div class="mb">
+    <div class="gr g2">
+      <div class="fg"><label>來源：這段期間有在上的常態課</label><div style="display:flex;gap:6px;align-items:center"><input type="date" id="sc-sf" onchange="renderSemCopy()"><span>～</span><input type="date" id="sc-st" onchange="renderSemCopy()"></div></div>
+      <div class="fg"><label>新學期：開始日～結束日</label><div style="display:flex;gap:6px;align-items:center"><input type="date" id="sc-nf" onchange="renderSemCopy()"><span>～</span><input type="date" id="sc-nt"></div></div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap"><select id="sc-tid" onchange="renderSemCopy()" style="width:auto;font-size:.78rem;padding:4px 8px"></select><button class="btn bg bxs" onclick="semCopyAll(true)">全選</button><button class="btn bg bxs" onclick="semCopyAll(false)">全不選</button></div>
+    <div id="sc-list" style="max-height:300px;overflow:auto;border:1px solid var(--bdr);border-radius:8px"></div>
+    <div class="notice" style="margin:10px 0 0">星期、時間、班級、鐘點費、派師費、講義費都會照抄，只把上課期間換成新學期。複製後可以再到「常態課程」逐一微調。</div>
+  </div>
+  <div class="mf"><button class="btn bg" onclick="closeOv('ov-semcopy')">取消</button><button class="btn bn" id="sc-go" onclick="doSemCopy()">複製</button></div>
+</div></div>
 
 <div class="ov" id="ov-dm">
   <div class="modal" style="max-width:420px;height:80vh;display:flex;flex-direction:column">
@@ -1087,7 +1152,7 @@ const db = getFirestore(app);
 let ADMIN_PW = null; // 只從資料庫的 config/admin 讀取，程式碼內不存任何密碼
 let _adminCfgLoaded=false;
 const ADMIN_ID = 'admin';
-let S = { teachers:[], courses:[], recurring:[], spots:[], requests:[], history:[], journals:[], holidays:[], presence:[], messages:[], materials:[], matRequests:[] };
+let S = { teachers:[], courses:[], recurring:[], spots:[], requests:[], history:[], journals:[], holidays:[], presence:[], messages:[], materials:[], matRequests:[], confirms:[], conflicts:[] };
 let cur = null;
 let unsubscribers = [];
 
@@ -1105,21 +1170,21 @@ async function fsAdd(col, data) {
     await setDoc(doc(db, col, id), {...data, id});
     setSyncStatus('ok');
     return id;
-  } catch(e) { setSyncStatus('err'); toast('儲存失敗，請重試'); console.error('fsAdd',col,e); }
+  } catch(e) { setSyncStatus('err'); _failAt=Date.now(); toast('儲存失敗，請檢查網路後重試'); console.error('fsAdd',col,e); }
 }
 async function fsUpdate(col, id, data) {
   setSyncStatus('syncing');
   try {
     await updateDoc(doc(db, col, id), data);
     setSyncStatus('ok');
-  } catch(e) { setSyncStatus('err'); toast('更新失敗，請重試'); console.error('fsUpdate',col,id,e); }
+  } catch(e) { setSyncStatus('err'); _failAt=Date.now(); toast('更新失敗，請檢查網路後重試'); console.error('fsUpdate',col,id,e); }
 }
 async function fsDel(col, id) {
   setSyncStatus('syncing');
   try {
     await deleteDoc(doc(db, col, id));
     setSyncStatus('ok');
-  } catch(e) { setSyncStatus('err'); toast('刪除失敗，請重試'); console.error('fsDel',col,id,e); }
+  } catch(e) { setSyncStatus('err'); _failAt=Date.now(); toast('刪除失敗，請檢查網路後重試'); console.error('fsDel',col,id,e); }
 }
 function safeDelete(col, id, confirmMsg) {
   if(confirmMsg && !confirm(confirmMsg)) return;
@@ -1140,9 +1205,10 @@ onSnapshot(doc(db,'config','quota'), snap=>{
 onSnapshot(doc(db,'config','admin'), snap=>{
   _adminCfgLoaded=true;ADMIN_PW=(snap.exists()&&snap.data().pw)||null;
 });
-['teachers','courses','recurring','spots','requests','history','journals','holidays','presence','messages','materials','matRequests'].forEach(col=>{
+['teachers','courses','recurring','spots','requests','history','journals','holidays','presence','messages','materials','matRequests','confirms','conflicts'].forEach(col=>{
     const unsub=onSnapshot(collection(db,col), snap=>{
       S[col]=snap.docs.map(d=>({id:d.id,...d.data()}));_loadedCols.add(col);
+      if(col==='requests')S.requests.forEach(r=>{if(!Array.isArray(r.sessions))r.sessions=[];if(!r.takers||typeof r.takers!=='object')r.takers={};});
       setSyncStatus('ok'); refreshPage(col);
       if(col==='teachers'){popLoginSel();boot();}
     }, err=>{ console.error(col,err); setSyncStatus('err'); });
@@ -1235,8 +1301,9 @@ async function doChangePw(){const old=document.getElementById('cpw-old').value,n
   const t=S.teachers.find(x=>x.id===cur.id);if(!t){err.textContent='找不到帳號';return;}if(t.pw!==old){err.textContent='目前密碼錯誤';return;}if(!nw){err.textContent='請輸入新密碼';return;}if(nw!==nw2){err.textContent='兩次新密碼不符';return;}await fsUpdate('teachers',cur.id,{pw:nw});['cpw-old','cpw-new','cpw-new2'].forEach(id=>document.getElementById(id).value='');toast('密碼已更新',true);}
 
 // NAV
-const TITLES={cal:'行事曆',mycourses:'我的課表',newcourse:'新增課程',schedule:'課表管理',exportsch:'匯出課表',teachers:'師資管理',leave:'提出申請',sub:'代課接課',review:'審核申請',journals:'教師日誌','journals-browse':'全體教師日誌',myfinance:'我的收入',finance:'財務總覽',materials:'講義庫存',history:'歷史紀錄',cpw:'帳號設定'};
+const TITLES={home:'首頁',cal:'行事曆',mycourses:'我的課表',newcourse:'新增課程',schedule:'課表管理',exportsch:'匯出課表',teachers:'師資管理',leave:'提出申請',sub:'代課接課',review:'審核申請',journals:'教師日誌','journals-browse':'全體教師日誌',myfinance:'我的收入',finance:'財務總覽',materials:'講義庫存',history:'歷史紀錄',cpw:'帳號設定'};
 function pageInit(p){
+  if(p==='home')renderHome();
   if(p==='cpw')backupInfo();
   if(p==='cal')renderCal();
   if(p==='mycourses'){const mcTsel=document.getElementById('mc-t-sel');if(mcTsel){if(isAdm()){mcTsel.style.display='inline-block';mcTsel.innerHTML='<option value="">— 全部師資 —</option>'+S.teachers.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');}else mcTsel.style.display='none';}renderMyCourses();}
@@ -1275,6 +1342,7 @@ function pageInit(p){
 // ══════════ 導覽（側欄／手機底部／分頁標籤 共用同一份設定）══════════
 const NAV={
   teacher:[
+    {k:'home',ico:'🏠',t:'首頁'},
     {k:'cal',ico:'📅',t:'行事曆'},
     {k:'course',ico:'📚',t:'我的課程',m:'課程',tabs:[['mycourses','我的課表'],['newcourse','新增課程']]},
     {k:'leave',ico:'📝',t:'請假・代課',m:'請假代課',badge:'sub',tabs:[['leave','提出申請'],['sub','代課接課','sub']]},
@@ -1285,6 +1353,7 @@ const NAV={
     {k:'cpw',ico:'🔐',t:'帳號設定'}
   ],
   admin:[
+    {k:'home',ico:'🏠',t:'今日待辦',m:'待辦'},
     {k:'cal',ico:'📅',t:'行事曆'},
     {k:'review',ico:'✅',t:'審核・代課',m:'審核',badge:'review+sub',tabs:[['review','審核申請','review'],['sub','代課接課','sub'],['leave','代為申請']]},
     {k:'course',ico:'📚',t:'課程管理',m:'課程',tabs:[['mycourses','課表瀏覽'],['schedule','課表管理'],['newcourse','新增課程'],['exportsch','匯出課表']]},
@@ -1296,8 +1365,8 @@ const NAV={
     {k:'cpw',ico:'🔐',t:'帳號設定'}
   ]
 };
-const MOB_NAV={teacher:['cal','course','leave','journal'],admin:['cal','review','course','teachers']};
-let curPage='cal';
+const MOB_NAV={teacher:['home','cal','leave','journal'],admin:['home','cal','review','course']};
+let curPage='home';
 const _lastTab={};
 function navItems(){
   let items=NAV[isAdm()?'admin':'teacher'];
@@ -1352,7 +1421,7 @@ function updatePresence(page){
 
 
 // ══════════ 資料備份（管理員）══════════
-const BACKUP_COLS=['teachers','courses','recurring','spots','requests','history','journals','holidays','messages','materials','matRequests'];
+const BACKUP_COLS=['teachers','courses','recurring','spots','requests','history','journals','holidays','messages','materials','matRequests','confirms','conflicts'];
 const _loadedCols=new Set();
 function backupInfo(){
   const card=document.getElementById('backup-card');
@@ -1388,10 +1457,359 @@ async function downloadBackup(){
 }
 window.downloadBackup=downloadBackup;
 
+
+// ══════════ v112：衝堂檢查、首頁、代課缺口、月結確認、手機行事曆、學期複製 ══════════
+const LOW_STOCK=5;
+const WDZ=['日','一','二','三','四','五','六'];
+function daysUntil(ds){return Math.round((parseLocalDate(ds)-parseLocalDate(new Date().ymd()))/86400000);}
+function addDays(ds,n){const d=parseLocalDate(ds);d.setDate(d.getDate()+n);return d.ymd();}
+function dLabel(ds){const d=parseLocalDate(ds),n=daysUntil(ds);return (d.getMonth()+1)+'/'+d.getDate()+'（'+WDZ[d.getDay()]+'）'+(n===0?'今天':n===1?'明天':'');}
+function cLabel(x){return `${x.dept||''}${x.branch||''} ${x.grade||''}`.trim();}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function deleteTeacher(id){
+  const t=S.teachers.find(x=>x.id===id);if(!t||!isAdm())return;
+  const today=new Date().ymd();
+  const rec=S.recurring.filter(r=>r.tid===id&&(!r.to||r.to>=today)).length;
+  const one=[...S.spots,...S.courses].filter(x=>x.tid===id&&x.date>=today).length;
+  let msg='確定刪除師資「'+t.name+'」？';
+  if(rec||one)msg+='\n\n這位老師還有 '+rec+' 門進行中的常態課、'+one+' 堂還沒上的課。\n刪除後這些課仍會留在課表上，但授課老師會顯示為「—」。\n建議先到「課程管理」把課換給其他老師，再回來刪除。\n\n仍要刪除嗎？';
+  if(!confirm(msg))return;
+  await fsDel('teachers',id);await logHistory('teacher','刪除師資：'+t.name,ADMIN_ID);toast('已刪除師資',true);
+}
+window.deleteTeacher=deleteTeacher;
+function badTime(start,end,from,to){
+  if(!start||!end){toast('請填寫上課時間');return true;}
+  if(end<=start){toast('結束時間要晚於開始時間');return true;}
+  if(from&&to&&to<from){toast('結束日期不能早於開始日期');return true;}
+  return false;
+}
+function tOverlap(a1,a2,b1,b2){return !!(a1&&a2&&b1&&b2)&&a1<b2&&b1<a2;}
+
+// ── 衝堂：找出某老師在某時段已有的課 ──
+function findConflicts(tid,ds,start,end,ign){
+  return liveInstances(ds,[tid]).filter(x=>!(ign&&x.src===ign.src&&x.id===ign.id)&&tOverlap(start,end,x.start,x.end))
+    .map(x=>({date:ds,start,end,oStart:x.start,oEnd:x.end,oLabel:cLabel(x)}));
+}
+// 常態課：往後 180 天內逐堂檢查
+function recConflicts(tid,rec,ign){
+  const today=new Date().ymd(),from=rec.from&&rec.from>today?rec.from:today;
+  let to=addDays(today,180);if(rec.to&&rec.to<to)to=rec.to;
+  const out=[];if(from>to)return out;
+  dateRange(from,to).forEach(ds=>{if(recOnDate(rec,ds))out.push(...findConflicts(tid,ds,rec.start,rec.end,ign));});
+  return out;
+}
+function cfKey(tid,ds,s1,s2){const [a,b]=[s1,s2].sort();return (tid+'_'+ds+'_'+a+'_'+b).replace(/[^A-Za-z0-9_-]/g,'');}
+let _cfResolve=null;
+function askConflict(tid,list,label){
+  return new Promise(res=>{
+    _cfResolve=res;
+    const self=cur.id===tid;
+    document.getElementById('cf-intro').innerHTML=`<strong>${esc(tn(tid))}</strong> 在下列時段已經有課，和「${esc(label)}」時間重疊（共 ${list.length} 堂）：`;
+    document.getElementById('cf-list').innerHTML=list.slice(0,30).map(c=>`<div class="hm-row"><div class="hm-time">${dLabel(c.date)}</div><div class="hm-main">${c.oStart}–${c.oEnd}　${esc(c.oLabel)}<div class="hm-sub">要排入：${c.start}–${c.end}</div></div></div>`).join('')+(list.length>30?`<div class="hm-empty">…還有 ${list.length-30} 堂</div>`:'');
+    document.getElementById('cf-note').textContent=self?'如果確定沒問題（例如兩堂是合班、或其中一堂會另外調整），可以按「確認無誤」照樣排入，系統會留紀錄給管理員備查。':'仍要排入的話，系統會留下紀錄，並請這位老師在他的首頁確認。';
+    document.getElementById('cf-ok').textContent=self?'確認無誤，仍要排入':'仍要排入（列入備查）';
+    openOv('ov-conflict');
+  });
+}
+function conflictAnswer(ok){closeOv('ov-conflict');const r=_cfResolve;_cfResolve=null;if(r)r(ok);}
+// 回傳 true 才能繼續寫入。已經確認／備查過的同一組衝堂不再重複詢問。
+async function conflictGate(tid,list,label){
+  list=list.filter(c=>!S.conflicts.some(x=>x.id===cfKey(tid,c.date,c.start,c.oStart)));
+  if(!list.length)return true;
+  if(!(await askConflict(tid,list,label)))return false;
+  const now=new Date().toISOString(),self=cur.id===tid;
+  for(const c of list.slice(0,60)){
+    await fsAdd('conflicts',{id:cfKey(tid,c.date,c.start,c.oStart),tid,date:c.date,a:`${c.start}–${c.end} ${label}`,b:`${c.oStart}–${c.oEnd} ${c.oLabel}`,by:cur.id,at:now,ackBy:self?tid:null,ackAt:self?now:null,seenAt:isAdm()?now:null});
+  }
+  await logHistory('course',`衝堂仍排入（${tn(tid)}）：${label} 與 ${list[0].oLabel}${list.length>1?' 等 '+list.length+' 堂':''}`,cur.id);
+  return true;
+}
+// 掃描未來幾天內實際存在的衝堂（不管當初有沒有跳過提醒，都抓得到）
+let _cfCache={};
+function scanConflicts(tids,days){
+  const out=[],today=new Date().ymd();if(!tids||isAdm())_cfCache={};
+  for(let i=0;i<days;i++){
+    const ds=addDays(today,i),by={};
+    liveInstances(ds,tids).forEach(x=>{(by[x.tid]=by[x.tid]||[]).push(x);});
+    Object.keys(by).forEach(tid=>{const arr=by[tid];
+      for(let p=0;p<arr.length;p++)for(let q=p+1;q<arr.length;q++){
+        const A=arr[p],B=arr[q];if(!tOverlap(A.start,A.end,B.start,B.end))continue;
+        const id=cfKey(tid,ds,A.start,B.start),rec=S.conflicts.find(c=>c.id===id)||{};
+        const o={id,tid,date:ds,a:`${A.start}–${A.end} ${cLabel(A)}`,b:`${B.start}–${B.end} ${cLabel(B)}`,ackAt:rec.ackAt||null,seenAt:rec.seenAt||null,by:rec.by||null};
+        _cfCache[id]=o;out.push(o);
+      }});
+  }
+  return out;
+}
+function cfGroups(list){const m=new Map();list.forEach(c=>{const k=c.tid+'|'+c.a+'|'+c.b;if(!m.has(k))m.set(k,[]);m.get(k).push(c);});return [...m.values()];}
+function cfSame(c){return Object.values(_cfCache).filter(x=>x.tid===c.tid&&x.a===c.a&&x.b===c.b);}
+function cfWhen(g){return dLabel(g[0].date)+(g.length>1?`<div class="hm-sub">等 ${g.length} 堂</div>`:'');}
+async function ackConflict(id){
+  const c=_cfCache[id];if(!c||cur.id!==c.tid)return;
+  const now=new Date().toISOString();scanConflicts([c.tid],180);
+  for(const x of cfSame(c).filter(x=>!x.ackAt)){const old=S.conflicts.find(o=>o.id===x.id)||{};
+    await fsAdd('conflicts',{...old,id:x.id,tid:x.tid,date:x.date,a:x.a,b:x.b,by:old.by||cur.id,at:old.at||now,ackBy:cur.id,ackAt:now,seenAt:null});}
+  await logHistory('course',`${cur.name} 確認衝堂無誤：${c.date} ${c.a} ／ ${c.b}`,cur.id);
+  toast('✅ 已確認，並通知管理員備查',true);
+}
+async function seenConflict(id){
+  const c=_cfCache[id];if(!c||!isAdm())return;
+  const now=new Date().toISOString();scanConflicts([c.tid],180);
+  for(const x of cfSame(c).filter(x=>!x.seenAt)){const old=S.conflicts.find(o=>o.id===x.id)||{};
+    await fsAdd('conflicts',{...old,id:x.id,tid:x.tid,date:x.date,a:x.a,b:x.b,by:old.by||cur.id,at:old.at||now,ackBy:old.ackBy||null,ackAt:old.ackAt||null,seenAt:now});}
+  toast('已標記為已閱',true);
+}
+
+// ── 代課缺口 ──
+function openSubs(){
+  const out=[];
+  S.requests.filter(r=>r.status==='approved'&&r.type==='leave').forEach(r=>(r.sessions||[]).forEach((s,si)=>{if(!(r.takers||{})[si])out.push({r,si,s,n:daysUntil(s.date)});}));
+  return out.sort((a,b)=>(a.s.date+a.s.start).localeCompare(b.s.date+b.s.start));
+}
+function isUrgentSub(ds){const n=daysUntil(ds);return n>=0&&n<=3;}
+function urgBadge(n){return n<0?'<span class="badge br">日期已過</span>':n<=3?`<span class="badge urg">🔴 ${n===0?'今天上課':'剩 '+n+' 天'}</span>`:`<span class="badge bp">${n} 天後</span>`;}
+function myConflictHint(s,tid){
+  const c=findConflicts(tid,s.date,s.start,s.end);
+  return c.length?`<div style="color:var(--red);font-size:.72rem;margin-top:3px">⚠️ ${tid===cur.id?'你':esc(tn(tid))}這個時段已有課：${c.map(x=>x.oStart+'–'+x.oEnd+' '+esc(x.oLabel)).join('、')}</div>`
+                 :`<div style="color:var(--grn);font-size:.72rem;margin-top:3px">✓ ${tid===cur.id?'你':esc(tn(tid))}這個時段有空</div>`;
+}
+function renderSub(){
+  const el=document.getElementById('sub-list'),avail=openSubs().filter(o=>isAdm()||o.n>=0); // 老師不顯示日期已過的
+  if(!avail.length){el.innerHTML='<div class="empty"><div class="ei">✅</div>目前沒有待接課</div>';return;}
+  el.innerHTML=avail.map(({r,si,s,n})=>{
+    const mine=!isAdm()&&r.tid===cur.id;
+    const adminBtns=isAdm()?`<button class="btn bs bsm" onclick="openTake('${r.id}',${si})">👤 指派代課老師</button><button class="btn bdel bsm" onclick="deleteRequest('${r.id}')">🗑 刪除</button>`:'';
+    const teacherBtn=!isAdm()&&!mine?`<button class="btn bs bsm" onclick="openTake('${r.id}',${si})">我要接課</button>`:'';
+    const hint=!isAdm()&&!mine&&n>=0?myConflictHint(s,cur.id):'';
+    return`<div class="ri"${n>=0&&n<=3?' style="border-color:var(--rbr);background:var(--rbg)"':''}><div class="rmeta"><div class="rwho"><span class="badge ba">需代課</span>${urgBadge(n)}${s.dept} ${s.branch} ${s.grade}</div><div class="rdet">${dLabel(s.date)} ${s.start}–${s.end}<br>原師資：<strong>${tn(r.tid)}</strong>${mine?'（你的請假）':''}${r.note?' ｜ '+esc(r.note):''}</div>${hint}</div><div class="racts">${teacherBtn}${adminBtns}</div></div>`;
+  }).join('');
+}
+function takeConflictHint(){
+  const el=document.getElementById('take-conflict');if(!el)return;
+  const r=S.requests.find(x=>x.id===tId);const tid=isAdm()?document.getElementById('take-sel').value:cur.id;
+  el.innerHTML=(r&&tid&&r.sessions[tSi])?myConflictHint(r.sessions[tSi],tid):'';
+}
+
+// ── 月結確認（產生段數表之前，老師先在系統上核對）──
+function monthSig(tid,month){
+  const rows=getMonthCourses(tid,month),s=rows.map(r=>[r.date,r.start,r.end,r.dept,r.branch,r.grade].join('|')).sort().join(';');
+  let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;
+  return rows.length+':'+h;
+}
+// empty 該月沒課｜none 尚未確認｜changed 確認後課程有異動｜ok 已確認
+function confirmState(tid,month){
+  if(!getMonthCourses(tid,month).length)return 'empty';
+  const c=S.confirms.find(x=>x.id===tid+'_'+month);if(!c)return 'none';
+  return c.sig===monthSig(tid,month)?'ok':'changed';
+}
+async function confirmMonth(month){
+  if(isAdm()){toast('需由老師本人確認');return;}
+  const tid=cur.id,rows=getMonthCourses(tid,month);
+  await fsAdd('confirms',{id:tid+'_'+month,tid,month,sig:monthSig(tid,month),count:rows.filter(x=>!x.charge).length,at:new Date().toISOString()});
+  await logHistory('course',`${cur.name} 已確認 ${month} 課程無誤（${rows.filter(x=>!x.charge).length} 堂）`,tid);
+  toast('✅ 已確認 '+month+' 課程，可以匯出段數表了',true);
+}
+function expMonth(){
+  const range=document.getElementById('exp-range').value;
+  if(range==='month')return new Date().ymd().slice(0,7);
+  if(range==='custom')return document.getElementById('exp-month').value||null;
+  return null;
+}
+function monthName(m){const [y,mm]=m.split('-');return y+' 年 '+parseInt(mm)+' 月';}
+function confirmSummary(month){
+  const need=S.teachers.filter(t=>confirmState(t.id,month)!=='empty');
+  const ok=need.filter(t=>confirmState(t.id,month)==='ok');
+  return {need,ok,miss:need.filter(t=>!ok.includes(t))};
+}
+function renderExpConfirm(){
+  const box=document.getElementById('exp-confirm'),go=document.getElementById('exp-go');if(!box)return;
+  const month=expMonth(),tid=document.getElementById('exp-t').value;
+  go.disabled=false;box.style.display='block';
+  if(!month){box.innerHTML=isAdm()?'':'<div class="notice" style="margin:0">「本週」只是給你預覽。要交給管理員的月段數表，請選「本月」或「自訂月份」，核對後再匯出。</div>';if(isAdm())box.style.display='none';return;}
+  if(isAdm()){
+    if(tid){const st=confirmState(tid,month),c=S.confirms.find(x=>x.id===tid+'_'+month);
+      box.innerHTML=`<div class="notice" style="margin:0">${esc(tn(tid))}・${monthName(month)}：${{ok:'✅ 已確認（'+new Date(c?.at||0).toLocaleString('zh-TW')+'）',none:'⏳ 尚未確認',changed:'⚠️ 確認後課程有異動，尚未重新確認',empty:'這個月沒有課'}[st]}</div>`;}
+    else{const s=confirmSummary(month);
+      box.innerHTML=`<div class="notice" style="margin:0">${monthName(month)}：已確認 ${s.ok.length}／${s.need.length} 位${s.miss.length?'<br>尚未確認：'+s.miss.map(t=>esc(t.name)).join('、'):''}</div>`;}
+    return;
+  }
+  const st=confirmState(cur.id,month),rows=getMonthCourses(cur.id,month).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  if(st==='empty'){box.innerHTML=`<div class="notice" style="margin:0">${monthName(month)}沒有課程。</div>`;return;}
+  const list=`<div style="max-height:200px;overflow:auto;border:1px solid var(--bdr);border-radius:8px;margin:8px 0">${rows.map(r=>`<div class="hm-row" style="padding:6px 10px"><div class="hm-time">${dLabel(r.date)}</div><div class="hm-main">${r.start}–${r.end}　${esc(r.dept+r.branch+' '+r.grade)}</div></div>`).join('')}</div>`;
+  if(st==='ok'){const c=S.confirms.find(x=>x.id===cur.id+'_'+month);
+    box.innerHTML=`<div style="font-size:.78rem;color:var(--grn);font-weight:600">✅ 你已確認 ${monthName(month)} 共 ${rows.filter(x=>!x.charge).length} 堂（${new Date(c.at).toLocaleString('zh-TW')}）</div>`;return;}
+  go.disabled=true;
+  box.innerHTML=`<div style="font-size:.8rem;color:var(--navy);font-weight:600">${st==='changed'?'⚠️ 你確認之後課程有異動，請重新核對':'步驟 1：請先核對 '+monthName(month)+' 的課程'}（共 ${rows.filter(x=>!x.charge).length} 堂）</div>${list}
+    <div style="font-size:.72rem;color:var(--muted);margin-bottom:8px">有漏掉或多出來的課，請先關閉視窗到「我的課程」修正，再回來確認。</div>
+    <button class="btn bn" onclick="confirmMonth('${month}')">✅ 我已核對，課程無誤</button>`;
+}
+function openExportFor(month){openExportModal();document.getElementById('exp-range').value='custom';document.getElementById('exp-custom-row').style.display='flex';document.getElementById('exp-month').value=month;renderExpConfirm();}
+
+// ── 首頁 ──
+function hmCard(title,body,act){return `<div class="card"><div class="ch"><div class="ct"><div class="dot"></div>${title}</div>${act||''}</div><div class="cb" style="padding:0">${body}</div></div>`;}
+function hmTile(n,label,cls,click){return `<div class="hm-tile ${cls||''}" onclick="${click}"><div class="n">${n}</div><div class="l">${label}</div></div>`;}
+function hmEmpty(t){return `<div class="hm-empty">${t}</div>`;}
+function renderHome(){
+  const el=document.getElementById('home-body');if(!el||!cur)return;
+  el.innerHTML=isAdm()?homeAdmin():homeTeacher();
+}
+function prevMonth(){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.ymd().slice(0,7);}
+function homeAdmin(){
+  const today=new Date().ymd(),thisM=today.slice(0,7);
+  const todayList=rawInstances(today).map(x=>({x,st:sessState(x.tid,today,x.start).st})).filter(o=>o.st!=='cancel'&&o.st!=='taken');
+  const pend=S.requests.filter(r=>r.status==='pending');
+  const subs=openSubs().filter(o=>o.n>=0),urgent=subs.filter(o=>o.n<=3);
+  const matPend=S.matRequests.filter(r=>r.status==='pending');
+  const cfs=scanConflicts(null,30).filter(c=>!c.seenAt);
+  const low=S.materials.filter(m=>(parseFloat(m.qty)||0)<=LOW_STOCK);
+  let h=`<div class="hm-hello">${dLabel(today).replace('今天','')}　今日待辦</div><div class="hm-tiles">`
+    +hmTile(todayList.length,'今天的課',"","goP('cal')")
+    +hmTile(pend.length,'待審核申請',pend.length?'warn':'',"goP('review')")
+    +hmTile(subs.length,'代課還沒人接'+(urgent.length?'（'+urgent.length+' 堂很急）':''),urgent.length?'alert':subs.length?'warn':'',"goP('sub')")
+    +hmTile(cfGroups(cfs).length,'衝堂待閱',cfs.length?'warn':'',"document.getElementById('hm-cf').scrollIntoView({behavior:'smooth'})")
+    +hmTile(matPend.length,'講義申請待審',matPend.length?'warn':'',"goP('materials')")
+    +'</div><div class="hm-grid"><div>';
+  h+=hmCard('今天的課',todayList.length?todayList.map(({x,st})=>`<div class="hm-row" onclick="showDay('${today}')" style="cursor:pointer"><div class="hm-time">${x.start}–${x.end}</div><div class="hm-main">${esc(cLabel(x))}<div class="hm-sub">${esc(tn(x.tid))}${x.isSub?'（代課）':''}</div></div>${st==='ok'?'<span class="badge urg">待代課</span>':st==='pend'?'<span class="badge bp">請假審核中</span>':''}</div>`).join(''):hmEmpty('今天沒有課'));
+  h+=`<div id="hm-cf">`+hmCard('衝堂備查（未來 30 天）',cfs.length?cfGroups(cfs).map(g=>{const c=g[0];return `<div class="hm-row"><div class="hm-time">${cfWhen(g)}</div><div class="hm-main"><strong>${esc(tn(c.tid))}</strong>　${g.every(x=>x.ackAt)?'<span class="badge ba">老師已確認無誤</span>':'<span class="badge bp">老師尚未確認</span>'}<div class="hm-sub">${esc(c.a)}<br>${esc(c.b)}</div></div><button class="btn bg bxs" onclick="showDay('${c.date}')">查看</button><button class="btn bs bxs" onclick="seenConflict('${c.id}')">已閱</button></div>`;}).join(''):hmEmpty('沒有需要查看的衝堂'))+'</div>';
+  h+='</div><div>';
+  h+=hmCard('代課缺口',subs.length?subs.slice(0,8).map(({r,si,s,n})=>`<div class="hm-row"${n<=3?' style="background:var(--rbg)"':''}><div class="hm-time">${dLabel(s.date)}</div><div class="hm-main">${s.start}–${s.end}　${esc(cLabel(s))}<div class="hm-sub">原師資：${esc(tn(r.tid))}</div></div>${urgBadge(n)}<button class="btn bs bxs" onclick="openTake('${r.id}',${si})">指派</button></div>`).join('')+(subs.length>8?`<div class="hm-empty">還有 ${subs.length-8} 堂，<a href="javascript:goP('sub')">看全部</a></div>`:''):hmEmpty('所有代課都有人接了'));
+  h+=hmCard('待審核申請',pend.length?pend.slice(0,6).map(r=>{const s=(r.sessions||[])[0]||{};return `<div class="hm-row" onclick="goP('review')" style="cursor:pointer"><div class="hm-time">${s.date?dLabel(s.date):''}</div><div class="hm-main">${esc(tn(r.tid))}・${{leave:'請假',cancel:'停課',transfer:'轉讓',adjust:'調課'}[r.type]||r.type}<div class="hm-sub">${esc(cLabel(s))}${(r.sessions||[]).length>1?' 等 '+r.sessions.length+' 堂':''}</div></div><span class="badge bp">待審</span></div>`;}).join(''):hmEmpty('沒有待審核的申請'));
+  // 月結確認
+  const months=[prevMonth(),thisM];
+  h+=hmCard('段數表確認進度',months.map(m=>{const s=confirmSummary(m);return `<div class="hm-row"><div class="hm-time">${parseInt(m.slice(5))} 月</div><div class="hm-main">已確認 ${s.ok.length}／${s.need.length} 位${s.miss.length?`<div class="hm-sub">尚未確認：${s.miss.map(t=>esc(t.name)).join('、')}</div>`:''}</div>${s.need.length&&!s.miss.length?'<span class="badge ba">全部完成</span>':''}</div>`;}).join(''));
+  if(low.length)h+=hmCard('講義庫存偏低（'+LOW_STOCK+' 以下）',low.map(m=>`<div class="hm-row" onclick="goP('materials')" style="cursor:pointer"><div class="hm-main">${esc(m.name)}</div><span class="badge ${(+m.qty||0)<=0?'br':'bp'}">剩 ${+m.qty||0}</span></div>`).join(''));
+  let last='';try{last=localStorage.getItem('yk_last_backup')||'';}catch(e){}
+  const bd=last?Math.floor((Date.now()-new Date(last).getTime())/86400000):null;
+  if(bd===null||bd>=7)h+=`<div class="notice" style="cursor:pointer" onclick="goP('cpw')">💾 ${bd===null?'這台裝置還沒有備份過資料':'距離上次備份已經 '+bd+' 天'}，點這裡去備份。</div>`;
+  return h+'</div></div>';
+}
+function homeTeacher(){
+  const tid=cur.id,today=new Date().ymd(),now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const week=[];for(let i=0;i<7;i++){const ds=addDays(today,i);liveInstances(ds,[tid]).forEach(x=>week.push({ds,x,st:sessState(tid,ds,x.start).st}));}
+  const todayN=week.filter(o=>o.ds===today).length;
+  const subs=openSubs().filter(o=>o.n>=0&&o.r.tid!==tid);
+  const todo=[];
+  for(let i=0;i<=14;i++){const ds=addDays(today,-i);liveInstances(ds,[tid]).forEach(x=>{
+    if(ds===today&&(x.end||'')>hm)return;if(sessState(tid,ds,x.start).st==='ok')return;
+    if(!S.journals.some(j=>j.key===`${x.src}_${x.id||''}_${ds}_${x.start}`))todo.push({ds,x});});}
+  const cfs=scanConflicts([tid],30).filter(c=>!c.ackAt);
+  const myPend=S.requests.filter(r=>r.tid===tid&&r.status==='pending');
+  const t=S.teachers.find(x=>x.id===tid),left=Math.max(0,quotaOf(t)-usedFree(tid,true));
+  // 上個月：未確認就提醒；本月：月底前 3 天才開始提醒
+  const _dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  const months=[prevMonth()].concat(now.getDate()>=_dim-2?[today.slice(0,7)]:[]).map(m=>({m,st:confirmState(tid,m)}));
+  let h=`<div class="hm-hello">${esc(cur.name)} 老師，${now.getHours()<12?'早安':now.getHours()<18?'午安':'晚安'}</div><div class="hm-tiles">`
+    +hmTile(todayN,'今天的課','',"goP('cal')")
+    +hmTile(week.length,'未來 7 天的課','',"goP('mycourses')")
+    +hmTile(todo.length,'待寫日誌',todo.length?'warn':'',"goP('journals')")
+    +hmTile(subs.length,'可以接的代課',subs.some(o=>o.n<=3)?'alert':'',"goP('sub')")
+    +hmTile(left,'免抽成請假剩餘','',"goP('leave')")
+    +'</div><div class="hm-grid"><div>';
+  let body='',lastDs='';
+  week.forEach(({ds,x,st})=>{if(ds!==lastDs){body+=`<div class="hm-day">${dLabel(ds)}</div>`;lastDs=ds;}
+    body+=`<div class="hm-row" onclick="showDay('${ds}')" style="cursor:pointer"><div class="hm-time">${x.start}–${x.end}</div><div class="hm-main">${esc(cLabel(x))}${x.isSub?'<div class="hm-sub">代課</div>':''}</div>${st==='ok'?'<span class="badge ba">已請假・待代課</span>':st==='pend'?'<span class="badge bp">請假審核中</span>':''}</div>`;});
+  h+=hmCard('接下來 7 天的課',body||hmEmpty('未來 7 天沒有課'),`<button class="btn bg bxs" onclick="goP('mycourses')">完整課表</button>`);
+  h+='</div><div>';
+  let td='';
+  cfGroups(cfs).forEach(g=>{const c=g[0];td+=`<div class="hm-row" style="background:var(--abg)"><div class="hm-time">${cfWhen(g)}</div><div class="hm-main"><strong>⚠️ 兩堂課時間重疊</strong><div class="hm-sub">${esc(c.a)}<br>${esc(c.b)}</div></div><button class="btn bn bxs" onclick="ackConflict('${c.id}')">確認無誤</button></div>`;});
+  months.forEach(({m,st})=>{if(st==='none'||st==='changed')td+=`<div class="hm-row"><div class="hm-time">${parseInt(m.slice(5))} 月段數表</div><div class="hm-main">${st==='changed'?'確認後課程有異動，請重新核對':'尚未核對課程'}<div class="hm-sub">核對無誤後才能匯出段數表</div></div><button class="btn bs bxs" onclick="openExportFor('${m}')">去核對</button></div>`;});
+  todo.slice(0,6).forEach(({ds,x})=>{td+=`<div class="hm-row"><div class="hm-time">${dLabel(ds)}</div><div class="hm-main">日誌未填：${esc(cLabel(x))}<div class="hm-sub">${x.start}–${x.end}</div></div><button class="btn bg bxs" onclick="openJournal('${x.src}','${x.id||''}','${ds}','${x.start}','${esc(x.dept+x.branch+' '+x.grade)}')">填寫</button></div>`;});
+  if(todo.length>6)td+=`<div class="hm-empty">還有 ${todo.length-6} 篇日誌未填，<a href="javascript:goP('journals')">看全部</a></div>`;
+  myPend.forEach(r=>{const s=(r.sessions||[])[0]||{};td+=`<div class="hm-row"><div class="hm-time">${s.date?dLabel(s.date):''}</div><div class="hm-main">${{leave:'請假',cancel:'停課',transfer:'轉讓',adjust:'調課'}[r.type]||r.type}申請審核中<div class="hm-sub">${esc(cLabel(s))}</div></div><span class="badge bp">待審</span></div>`;});
+  h+=hmCard('待處理',td||hmEmpty('目前沒有待處理的事 🎉'));
+  h+=hmCard('可以接的代課',subs.length?subs.slice(0,5).map(({r,si,s,n})=>`<div class="hm-row"${n<=3?' style="background:var(--rbg)"':''}><div class="hm-time">${dLabel(s.date)}</div><div class="hm-main">${s.start}–${s.end}　${esc(cLabel(s))}<div class="hm-sub">原師資：${esc(tn(r.tid))}</div>${myConflictHint(s,tid)}</div>${urgBadge(n)}<button class="btn bs bxs" onclick="openTake('${r.id}',${si})">接課</button></div>`).join('')+(subs.length>5?`<div class="hm-empty"><a href="javascript:goP('sub')">看全部 ${subs.length} 堂</a></div>`:''):hmEmpty('目前沒有待接的代課'));
+  return h+'</div></div>';
+}
+
+// ── 匯出到手機行事曆（.ics）──
+function openIcs(){
+  const tid=isAdm()?document.getElementById('mc-t-sel').value:cur.id;
+  if(!tid){toast('請先在上方選擇一位師資');return;}
+  document.getElementById('ics-who').textContent=tn(tid);
+  openOv('ov-ics');
+}
+function doIcs(){
+  const tid=isAdm()?document.getElementById('mc-t-sel').value:cur.id;if(!tid)return;
+  const months=parseInt(document.getElementById('ics-range').value)||3,alarm=parseInt(document.getElementById('ics-alarm').value)||0;
+  const today=new Date().ymd(),endD=new Date();endD.setMonth(endD.getMonth()+months);
+  const ie=s=>String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  const dt=(ds,t)=>ds.replace(/-/g,'')+'T'+t.replace(':','')+'00';
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//yixue-course//schedule//ZH','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:易學國文課表','X-WR-TIMEZONE:Asia/Taipei',
+    'BEGIN:VTIMEZONE','TZID:Asia/Taipei','BEGIN:STANDARD','DTSTART:19700101T000000','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:CST','END:STANDARD','END:VTIMEZONE'];
+  let n=0;
+  dateRange(today,endD.ymd()).forEach(ds=>liveInstances(ds,[tid]).forEach(x=>{
+    if(!x.start||!x.end)return;
+    if(sessState(tid,ds,x.start).st==='ok')return; // 已核准請假、等代課：不是自己上
+    n++;
+    L.push('BEGIN:VEVENT','UID:'+x.src+'-'+(x.id||'x')+'-'+ds+'-'+x.start.replace(':','')+'@yixue-course','DTSTAMP:'+stamp,
+      'DTSTART;TZID=Asia/Taipei:'+dt(ds,x.start),'DTEND;TZID=Asia/Taipei:'+dt(ds,x.end),'SUMMARY:'+ie(cLabel(x)+(x.isSub?'（代課）':'')),'DESCRIPTION:'+ie('易學國文課務系統匯出'));
+    if(alarm)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ie(cLabel(x)),'TRIGGER:-PT'+alarm+'M','END:VALARM');
+    L.push('END:VEVENT');
+  }));
+  L.push('END:VCALENDAR');
+  if(!n){toast('這段期間沒有課程可以匯出');return;}
+  const url=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='易學課表_'+tn(tid)+'_'+today+'.ics';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+  closeOv('ov-ics');toast('✅ 已匯出 '+n+' 堂課',true);
+}
+
+// ── 學期課表複製（常態課整批複製到新學期）──
+function openSemCopy(){
+  if(!isAdm())return;
+  const t=new Date(),sf=new Date(t);sf.setMonth(sf.getMonth()-6);sf.setDate(1);
+  const nf=new Date(t.getFullYear(),t.getMonth()+1,1),nt=new Date(nf.getFullYear(),nf.getMonth()+6,0);
+  const $=i=>document.getElementById(i);
+  $('sc-sf').value=sf.ymd();$('sc-st').value=t.ymd();$('sc-nf').value=nf.ymd();$('sc-nt').value=nt.ymd();
+  $('sc-tid').innerHTML='<option value="">全部師資</option>'+S.teachers.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  renderSemCopy();openOv('ov-semcopy');
+}
+function semCopyRows(){
+  const $=i=>document.getElementById(i).value,sf=$('sc-sf'),st=$('sc-st'),nf=$('sc-nf'),tid=$('sc-tid');
+  if(!sf||!st||!nf)return [];
+  return S.recurring.filter(r=>(!tid||r.tid===tid)&&(!r.from||r.from<=st)&&(!r.to||r.to>=sf)).map(r=>{
+    const ongoing=!r.to||r.to>=nf;
+    const dup=S.recurring.some(o=>o.id!==r.id&&o.tid===r.tid&&o.wd===r.wd&&o.start===r.start&&o.dept===r.dept&&o.branch===r.branch&&o.grade===r.grade&&o.from===nf);
+    return {r,ongoing,dup};
+  }).sort((a,b)=>tn(a.r.tid).localeCompare(tn(b.r.tid))||a.r.wd-b.r.wd||(a.r.start||'').localeCompare(b.r.start||''));
+}
+function renderSemCopy(){
+  const rows=semCopyRows(),el=document.getElementById('sc-list');
+  el.innerHTML=rows.length?rows.map(({r,ongoing,dup})=>{const off=ongoing||dup;
+    return `<label class="hm-row" style="cursor:${off?'default':'pointer'};${off?'opacity:.6':''}"><input type="checkbox" class="sc-cb" value="${r.id}" ${off?'disabled':'checked'} onchange="semCopyCount()" style="width:auto"><div class="hm-time" style="min-width:64px">${esc(tn(r.tid))}</div><div class="hm-main">週${WDZ[r.wd]} ${r.start}–${r.end}　${esc(cLabel(r))}<div class="hm-sub">${r.from||'（無起始日）'} ～ ${r.to||'（無結束日）'}${ongoing?'　・這門課到新學期還在進行，會自動延續，不需複製':dup?'　・新學期已經有這門課':''}</div></div></label>`;}).join(''):hmEmpty('這段期間沒有符合的常態課');
+  semCopyCount();
+}
+function semCopyCount(){const n=document.querySelectorAll('.sc-cb:checked').length;document.getElementById('sc-go').textContent='複製 '+n+' 門課到新學期';document.getElementById('sc-go').disabled=!n;}
+function semCopyAll(on){document.querySelectorAll('.sc-cb:not(:disabled)').forEach(c=>c.checked=on);semCopyCount();}
+async function doSemCopy(){
+  const nf=document.getElementById('sc-nf').value,nt=document.getElementById('sc-nt').value;
+  if(!nf){toast('請填新學期開始日');return;}
+  if(nt&&nt<nf){toast('新學期結束日不能早於開始日');return;}
+  const ids=[...document.querySelectorAll('.sc-cb:checked')].map(c=>c.value);if(!ids.length)return;
+  const btn=document.getElementById('sc-go');btn.disabled=true;
+  for(const id of ids){const r=S.recurring.find(x=>x.id===id);if(!r)continue;
+    await fsAdd('recurring',{tid:r.tid,wd:r.wd,freq:r.freq||'weekly',start:r.start,end:r.end,dept:r.dept,branch:r.branch,grade:r.grade,fee:r.fee||0,ds:r.ds||0,lec:r.lec||0,from:nf,to:nt||null});}
+  await logHistory('course','學期課表複製：'+ids.length+' 門常態課（'+nf+' 起）',ADMIN_ID);
+  closeOv('ov-semcopy');toast('✅ 已複製 '+ids.length+' 門課到新學期',true);
+}
+window.conflictAnswer=conflictAnswer;window.ackConflict=ackConflict;window.seenConflict=seenConflict;window.takeConflictHint=takeConflictHint;
+window.confirmMonth=confirmMonth;window.renderExpConfirm=renderExpConfirm;window.openExportFor=openExportFor;
+window.openIcs=openIcs;window.doIcs=doIcs;window.openSemCopy=openSemCopy;window.renderSemCopy=renderSemCopy;window.semCopyCount=semCopyCount;window.semCopyAll=semCopyAll;window.doSemCopy=doSemCopy;window.renderSub=renderSub;
+
+// ── 防連點：儲存／送出類的按鈕 0.8 秒內只算一次 ──
+document.addEventListener('click',e=>{
+  const b=e.target.closest?e.target.closest('button[onclick]'):null;if(!b)return;
+  if(!/^(save|do|submit|approve|reject|confirm|send|ack|seen)[A-Z]/.test(b.getAttribute('onclick')||''))return;
+  const now=Date.now();if(b._lastClick&&now-b._lastClick<800){e.stopImmediatePropagation();e.preventDefault();return;}
+  b._lastClick=now;
+},true);
+
 // ── 資料更新後重繪：合併短時間內的多次更新；「在線名單／私訊」不觸發整頁重繪 ──
 let _refTimer=null,_refCols=new Set();
 function refreshPage(col){_refCols.add(col||'*');clearTimeout(_refTimer);_refTimer=setTimeout(doRefresh,60);}
 const PAGE_REFRESH={
+  home:()=>renderHome(),
   cal:()=>renderCal(),
   mycourses:()=>renderMyCourses(),
   newcourse:()=>{renderRecList();renderSpotList();},
@@ -1414,14 +1832,15 @@ function doRefresh(){
   if(!all&&[...cols].every(c=>c==='presence'||c==='messages'))return;
   if(all||cols.has('teachers')){fillSel();buildNav();}
   const fn=PAGE_REFRESH[curPage];if(fn)fn();
+  if(document.getElementById('ov-export').classList.contains('open'))renderExpConfirm();
   updateBadges();
 }
 
 // ── 通知數字 ──
 function updateBadges(){
   if(!cur)return;
-  let sub=0;
-  (S.requests||[]).forEach(r=>{if(r.status==='approved'&&r.type==='leave')r.sessions.forEach((s,i)=>{if(!(r.takers||{})[i])sub++;});});
+  let sub=0;const _today=new Date().ymd();
+  (S.requests||[]).forEach(r=>{if(r.status==='approved'&&r.type==='leave')r.sessions.forEach((s,i)=>{if(!(r.takers||{})[i]&&s.date>=_today)sub++;});});
   const n={sub,
     review:isAdm()?(S.requests||[]).filter(r=>r.status==='pending').length:0,
     mat:isAdm()?(S.matRequests||[]).filter(r=>r.status==='pending').length:0};
@@ -1440,7 +1859,7 @@ function enterApp(){
   document.getElementById('sb-ur').textContent=isAdm()?'管理員（易學國文）':'教師';
   document.getElementById('lg-pw').value='';
   Object.keys(_lastTab).forEach(k=>delete _lastTab[k]);
-  buildNav();goP('cal');checkQuotaYear();
+  buildNav();goP('home');checkQuotaYear();
   // 每分鐘確認跨日
   if(!_dayTick)_dayTick=setInterval(()=>{const t=new Date().ymd();if(calDay<t)calDay=t;},60000);
 }
@@ -1507,6 +1926,9 @@ async function doChangeTeacher(){
     closeOv('ov-change-teacher');toast('✅ 轉讓申請已送出，等待管理員審核',true);return;
   }
   const num=i=>parseFloat($(i).value)||0;
+  {const _x=courseOf(src,id);if(!_x){toast('找不到課程資料');return;}
+   const _l=src!=='rec'?findConflicts(newTid,_x.date,_x.start,_x.end):scope==='single'?findConflicts(newTid,date,_x.start,_x.end):recConflicts(newTid,scope==='future'?{..._x,from:date}:_x);
+   if(!(await conflictGate(newTid,_l,cLabel(_x))))return;}
   const ok=await applyTeacherChange(src,id,date,newTid,scope,{fee:num('ct-fee'),ds:num('ct-ds'),lec:num('ct-lec')});
   if(!ok)return;
   if(reqId){
@@ -1562,7 +1984,7 @@ function renderTeachers(){
   if(!S.teachers.length){tb.innerHTML='<tr><td colspan="5"><div class="empty"><div class="ei">👤</div>尚無師資</div></td></tr>';return;}
   tb.innerHTML=S.teachers.map(t=>{
     const p=t.perm||{type:'all'};const pt={all:'全部',select:'部分師資',self:'僅自己'}[p.type]||'全部';
-    return`<tr><td style="font-weight:500">${t.name}</td><td style="color:var(--muted)">${t.note||'—'}</td><td><span class="badge bblue">${pt}</span> <span class="badge" style="background:var(--bg2);color:var(--navy)" title="本學年免抽成請假：已用／額度">免抽 ${usedFree(t.id)}/${quotaOf(t)}</span></td><td style="display:flex;gap:4px;padding:7px 10px;flex-wrap:wrap"><button class="btn bg bxs" onclick="openEditTeacher('${t.id}')">✏️ 編輯</button>${t.secret?'<span style="font-size:.65rem;color:var(--grn);margin-left:2px">🔑</span>':'<span style="font-size:.65rem;color:#f59e0b;margin-left:2px" title="未設定驗證碼">⚠️</span>'}<button class="btn bg bxs" onclick="openPerm('${t.id}')">權限</button><button class="btn bg bxs" onclick="openRp('${t.id}')">密碼</button><button class="btn bdel bxs" onclick="safeDelete('teachers','${t.id}','確定刪除師資「${t.name}」？')">刪除</button></td></tr>`;
+    return`<tr><td style="font-weight:500">${t.name}</td><td style="color:var(--muted)">${t.note||'—'}</td><td><span class="badge bblue">${pt}</span> <span class="badge" style="background:var(--bg2);color:var(--navy)" title="本學年免抽成請假：已用／額度">免抽 ${usedFree(t.id)}/${quotaOf(t)}</span></td><td style="display:flex;gap:4px;padding:7px 10px;flex-wrap:wrap"><button class="btn bg bxs" onclick="openEditTeacher('${t.id}')">✏️ 編輯</button>${t.secret?'<span style="font-size:.65rem;color:var(--grn);margin-left:2px">🔑</span>':'<span style="font-size:.65rem;color:#f59e0b;margin-left:2px" title="未設定驗證碼">⚠️</span>'}<button class="btn bg bxs" onclick="openPerm('${t.id}')">權限</button><button class="btn bg bxs" onclick="openRp('${t.id}')">密碼</button><button class="btn bdel bxs" onclick="deleteTeacher('${t.id}')">刪除</button></td></tr>`;
   }).join('');
 }
 function openAddTeacher(){document.getElementById('nt-name').value='';document.getElementById('nt-note').value='';openOv('ov-teacher');}
@@ -1636,7 +2058,7 @@ function renderSchGrid(){
 async function cellCh(inp){const{dataset:{tid,date,s,e}}=inp;const ex=S.courses.find(c=>c.tid===tid&&c.date===date&&c.start===s);const val=inp.value.trim();if(ex)await fsDel('courses',ex.id);if(val){const pts=val.split(/ +/);await fsAdd('courses',{tid,date,start:s,end:e,dept:pts[0]||'',branch:pts[1]||'',grade:pts[2]||'',fee:0,ds:0,lec:0});inp.parentElement.classList.add('fi');}else inp.parentElement.classList.remove('fi');}
 function saveWeek(){toast('課表已儲存',true);renderCal();}
 async function clearWeek(){const tid=document.getElementById('sch-t').value,mon=wkMon(document.getElementById('sch-d').value),dates=[0,1,2,3,4,5,6].map(i=>wkDate(mon,i));await Promise.all(S.courses.filter(c=>c.tid===tid&&dates.includes(c.date)).map(c=>fsDel('courses',c.id)));renderSchGrid();}
-async function doAddSingle(){const tid=document.getElementById('sc-t').value,date=document.getElementById('sc-d').value,start=document.getElementById('sc-s').value,end=document.getElementById('sc-e').value,dept=document.getElementById('sc-dept').value.trim(),branch=document.getElementById('sc-branch').value.trim(),grade=document.getElementById('sc-grade').value.trim();if(!tid||!date||!dept||!branch||!grade){toast('請完整填寫');return;}await fsAdd('courses',{tid,date,start,end,dept,branch,grade,fee:0,ds:0,lec:0});['sc-d','sc-dept','sc-branch','sc-grade'].forEach(id=>document.getElementById(id).value='');toast('課程已新增',true);}
+async function doAddSingle(){const tid=document.getElementById('sc-t').value,date=document.getElementById('sc-d').value,start=document.getElementById('sc-s').value,end=document.getElementById('sc-e').value,dept=document.getElementById('sc-dept').value.trim(),branch=document.getElementById('sc-branch').value.trim(),grade=document.getElementById('sc-grade').value.trim();if(!tid||!date||!dept||!branch||!grade){toast('請完整填寫');return;}if(badTime(start,end))return;if(!(await conflictGate(tid,findConflicts(tid,date,start,end),dept+branch+' '+grade)))return;await fsAdd('courses',{tid,date,start,end,dept,branch,grade,fee:0,ds:0,lec:0});['sc-d','sc-dept','sc-branch','sc-grade'].forEach(id=>document.getElementById(id).value='');toast('課程已新增',true);}
 function renderSingleList(){
   const el=document.getElementById('single-list');
   const fid=document.getElementById('sc-filter-t').value;
@@ -1669,6 +2091,9 @@ async function saveRecurring(){
   const tid=cur.id,dept=document.getElementById('rc-dept').value.trim(),branch=document.getElementById('rc-branch').value.trim(),grade=document.getElementById('rc-grade').value.trim();
   if(!dept||!branch||!grade){toast('請填寫班部、分校、年段');return;}
   const freq=document.getElementById('rc-freq')?.value||'weekly';
+  if(badTime(document.getElementById('rc-s').value,document.getElementById('rc-e').value,document.getElementById('rc-from').value,document.getElementById('rc-to').value))return;
+  {const _r={wd:parseInt(document.getElementById('rc-wd').value),freq,start:document.getElementById('rc-s').value,end:document.getElementById('rc-e').value,from:document.getElementById('rc-from').value||null,to:document.getElementById('rc-to').value||null};
+   if(!(await conflictGate(tid,recConflicts(tid,_r),dept+branch+' '+grade)))return;}
   await fsAdd('recurring',{tid,wd:parseInt(document.getElementById('rc-wd').value),freq,start:document.getElementById('rc-s').value,end:document.getElementById('rc-e').value,dept,branch,grade,fee:parseFloat(document.getElementById('rc-fee').value)||0,ds:getFeeAmount_('rc','ds'),lec:getFeeAmount_('rc','lec'),from:document.getElementById('rc-from').value||null,to:document.getElementById('rc-to').value||null});
   await logHistory('course','新增常態課程：'+dept+branch+grade,cur.id);
   ['rc-dept','rc-branch','rc-grade','rc-from','rc-to','rc-fee','rc-ds','rc-lec'].forEach(id=>document.getElementById(id).value='');
@@ -1718,6 +2143,9 @@ async function saveEditRec(){
   const lec=getFeeAmount_('er','lec');
   if(!dept||!branch||!grade){toast('請填寫完整班部分校年段');return;}
   const scope=document.querySelector('input[name=er-scope]:checked')?.value||'all';
+  if(badTime(start,end,fromVal,toVal))return;
+  {const _r=S.recurring.find(x=>x.id===editRecId),_sd=document.getElementById('er-scope-date').value;
+   if(_r&&(scope==='all'||_sd)&&!(await conflictGate(_r.tid,recConflicts(_r.tid,{wd,freq,start,end,from:scope==='all'?fromVal:_sd,to:toVal},{src:'rec',id:editRecId}),dept+branch+' '+grade)))return;}
   if(scope==='all'){
     const upd={dept,branch,grade,start,end,wd,freq,from:fromVal,to:toVal,fee,ds:ds2,lec};
     await fsUpdate('recurring',editRecId,upd);
@@ -1741,7 +2169,7 @@ function populateCopyFrom(){const sel=document.getElementById('sp-copy');if(!sel
 function populateSpotFromRec(){const sel=document.getElementById('sp-from-rec');if(!sel)return;const wl=['日','一','二','三','四','五','六'],freqL={weekly:'每週',biweekly:'隔週',monthly:'每月'};sel.innerHTML='<option value="">— 選常態課程快速帶入 —</option>'+S.recurring.filter(r=>r.tid===cur.id).map(r=>`<option value="${r.id}">${freqL[r.freq||'weekly']}${wl[r.wd]} ${r.start}–${r.end} ${r.dept}${r.branch}${r.grade}</option>`).join('');}
 function spFromRecChange(sel){if(!sel.value)return;const r=S.recurring.find(x=>x.id===sel.value);if(!r)return;document.getElementById('sp-dept').value=r.dept;document.getElementById('sp-branch').value=r.branch;document.getElementById('sp-grade').value=r.grade;document.getElementById('sp-s').value=r.start;document.getElementById('sp-e').value=r.end;document.getElementById('sp-fee').value=r.fee||0;document.getElementById('sp-ds').value=r.ds||0;document.getElementById('sp-lec').value=r.lec||0;sel.value='';}
 document.addEventListener('change',e=>{if(e.target.id!=='sp-copy')return;const r=S.recurring.find(x=>x.id===e.target.value);if(!r)return;document.getElementById('sp-dept').value=r.dept;document.getElementById('sp-branch').value=r.branch;document.getElementById('sp-grade').value=r.grade;document.getElementById('sp-s').value=r.start;document.getElementById('sp-e').value=r.end;document.getElementById('sp-fee').value=r.fee||0;document.getElementById('sp-ds').value=r.ds||0;document.getElementById('sp-lec').value=r.lec||0;});
-async function saveSpot(){const tid=cur.id,date=document.getElementById('sp-d').value,dept=document.getElementById('sp-dept').value.trim(),branch=document.getElementById('sp-branch').value.trim(),grade=document.getElementById('sp-grade').value.trim();if(!dept||!branch||!grade||!date){toast('請填寫完整資訊');return;}await fsAdd('spots',{tid,date,start:document.getElementById('sp-s').value,end:document.getElementById('sp-e').value,dept,branch,grade,fee:parseFloat(document.getElementById('sp-fee').value)||0,ds:getFeeAmount_('sp','ds'),lec:getFeeAmount_('sp','lec')});['sp-dept','sp-branch','sp-grade','sp-d','sp-fee','sp-ds','sp-lec'].forEach(id=>document.getElementById(id).value='');toast('點狀課程已新增',true);}
+async function saveSpot(){const tid=cur.id,date=document.getElementById('sp-d').value,dept=document.getElementById('sp-dept').value.trim(),branch=document.getElementById('sp-branch').value.trim(),grade=document.getElementById('sp-grade').value.trim();if(!dept||!branch||!grade||!date){toast('請填寫完整資訊');return;}if(badTime(document.getElementById('sp-s').value,document.getElementById('sp-e').value))return;if(!(await conflictGate(tid,findConflicts(tid,date,document.getElementById('sp-s').value,document.getElementById('sp-e').value),dept+branch+' '+grade)))return;await fsAdd('spots',{tid,date,start:document.getElementById('sp-s').value,end:document.getElementById('sp-e').value,dept,branch,grade,fee:parseFloat(document.getElementById('sp-fee').value)||0,ds:getFeeAmount_('sp','ds'),lec:getFeeAmount_('sp','lec')});['sp-dept','sp-branch','sp-grade','sp-d','sp-fee','sp-ds','sp-lec'].forEach(id=>document.getElementById(id).value='');toast('點狀課程已新增',true);}
 function renderSpotList(){
   const el=document.getElementById('spot-list');
   const mv=document.getElementById('sp-filter-month').value;
@@ -1754,7 +2182,7 @@ function renderSpotList(){
 let editSpotId=null;
 function openEditSpot(id){editSpotId=id;const s=S.spots.find(x=>x.id===id);if(!s)return;document.getElementById('es-date').value=s.date||'';document.getElementById('es-start').value=s.start||'';document.getElementById('es-end').value=s.end||'';document.getElementById('es-dept').value=s.dept||'';document.getElementById('es-branch').value=s.branch||'';document.getElementById('es-grade').value=s.grade||'';  resetFeeMode_('es'); document.getElementById('es-fee').value=s.fee||0;document.getElementById('es-ds').value=s.ds||0;document.getElementById('es-lec').value=s.lec||0;document.getElementById('es-transfer-btn').textContent=isAdm()?'👤 換老師…':'🔄 申請轉讓';
   openOv('ov-edit-spot');}
-async function saveEditSpot(){if(!editSpotId)return;const updates={date:document.getElementById('es-date').value,start:document.getElementById('es-start').value,end:document.getElementById('es-end').value,dept:document.getElementById('es-dept').value.trim(),branch:document.getElementById('es-branch').value.trim(),grade:document.getElementById('es-grade').value.trim(),fee:parseFloat(document.getElementById('es-fee').value)||0,ds:getFeeAmount_('es','ds'),lec:getFeeAmount_('es','lec')};if(!updates.dept||!updates.branch||!updates.grade||!updates.date){toast('請填寫完整資訊');return;}
+async function saveEditSpot(){if(!editSpotId)return;const updates={date:document.getElementById('es-date').value,start:document.getElementById('es-start').value,end:document.getElementById('es-end').value,dept:document.getElementById('es-dept').value.trim(),branch:document.getElementById('es-branch').value.trim(),grade:document.getElementById('es-grade').value.trim(),fee:parseFloat(document.getElementById('es-fee').value)||0,ds:getFeeAmount_('es','ds'),lec:getFeeAmount_('es','lec')};if(!updates.dept||!updates.branch||!updates.grade||!updates.date){toast('請填寫完整資訊');return;}if(badTime(updates.start,updates.end))return;{const _s=S.spots.find(x=>x.id===editSpotId);if(_s&&!(await conflictGate(_s.tid,findConflicts(_s.tid,updates.date,updates.start,updates.end,{src:'spot',id:editSpotId}),updates.dept+updates.branch+' '+updates.grade)))return;}
   await fsUpdate('spots',editSpotId,updates);closeOv('ov-edit-spot');toast('✅ 點狀課程已更新',true);}
 async function bulkDeleteSpots(){const ids=Array.from(document.querySelectorAll('.spot-cb:checked')).map(x=>x.dataset.id);if(!ids.length){toast('請先勾選要刪除的課程');return;}if(!confirm('確定刪除選取的 '+ids.length+' 堂點狀課程？'))return;await Promise.all(ids.map(id=>fsDel('spots',id)));toast('已刪除 '+ids.length+' 堂',true);}
 function openBulkEditSpot(){const ids=Array.from(document.querySelectorAll('.spot-cb:checked')).map(x=>x.dataset.id);if(!ids.length){toast('請先勾選要編輯的課程');return;}window._bulkSpotIds=ids;['bes-dept','bes-branch','bes-grade','bes-start','bes-end'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.getElementById('bes-count').textContent='已選 '+ids.length+' 堂';openOv('ov-bulk-edit-spot');}
@@ -1950,16 +2378,6 @@ async function submitLeave(){
 }
 
 // SUB
-function renderSub(){
-  const el=document.getElementById('sub-list'),avail=[];
-  S.requests.filter(r=>r.status==='approved'&&r.type==='leave').forEach(r=>{r.sessions.forEach((s,si)=>{if(!r.takers[si])avail.push({r,si,s});});});
-  if(!avail.length){el.innerHTML='<div class="empty"><div class="ei">✅</div>目前沒有待接課</div>';return;}
-  el.innerHTML=avail.map(({r,si,s})=>{
-    const adminBtns=isAdm()?`<button class="btn bs bsm" onclick="openTake('${r.id}',${si})">👤 指派代課老師</button><button class="btn bdel bsm" onclick="deleteRequest('${r.id}')">🗑 刪除</button>`:'';
-    const teacherBtn=!isAdm()?`<button class="btn bs bsm" onclick="openTake('${r.id}',${si})">我要接課</button>`:'';
-    return`<div class="ri"><div class="rmeta"><div class="rwho"><span class="badge ba">需代課</span>${s.dept} ${s.branch} ${s.grade}</div><div class="rdet">${s.date} ${s.start}–${s.end}<br>原師資：<strong>${tn(r.tid)}</strong>${r.note?' ｜ '+r.note:''}</div></div><div class="racts">${teacherBtn}${adminBtns}</div></div>`;
-  }).join('');
-}
 let tId=null,tSi=null;
 function openTake(rid,si){
   const r=S.requests.find(x=>x.id===rid),s=r.sessions[si];tId=rid;tSi=si;
@@ -1968,7 +2386,7 @@ function openTake(rid,si){
   const selRow=document.getElementById('take-name-row');
   if(selRow){if(isAdm()){selRow.style.display='flex';fillSel();document.getElementById('take-sel').value='';}else{selRow.style.display='none';}}
   document.getElementById('take-info').innerHTML=`<div class="ir"><span class="il">班級</span><span class="iv"><strong>${s.dept} ${s.branch} ${s.grade}</strong></span></div><div class="ir"><span class="il">時間</span><span class="iv">${s.date} ${s.start}–${s.end}</span></div><div class="ir"><span class="il">原師資</span><span class="iv" style="color:var(--blue)">${tn(r.tid)}</span></div>${!isAdm()?`<div class="notice" style="margin-top:8px;background:var(--gbg);border-left-color:var(--grn);color:var(--grn)">您將以「<strong>${cur.name}</strong>」的身份接課</div>`:''}`;
-  openOv('ov-take');
+  openOv('ov-take');takeConflictHint();
 }
 async function doTake(){
   let tid;
@@ -1980,6 +2398,7 @@ async function doTake(){
   if((r.takers||{})[tSi]){toast('這堂已由 '+tn(r.takers[tSi].tid)+' 接課');closeOv('ov-take');return;}
   if(tid===r.tid){toast('代課老師不能是原授課老師');return;}
 
+  if(!(await conflictGate(tid,findConflicts(tid,s.date,s.start,s.end),cLabel(s)+'（代課）')))return;
   // 代課鐘點費（只有代課老師自己的，原授課師費用不帶過去）
   const takeFee=parseFloat(document.getElementById('take-fee')?.value)||0;
 
@@ -2124,7 +2543,7 @@ function renderMonth(){
   const first=new Date(calY,calM,1).getDay(),days=new Date(calY,calM+1,0).getDate();
   let h='<div class="mgrid">';DZ.forEach(d=>h+=`<div class="mdn">${d}</div>`);
   for(let i=0;i<first;i++)h+='<div class="mc emp"></div>';
-  for(let d=1;d<=days;d++){const ds=calY+'-'+String(calM+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),isT=now.getFullYear()===calY&&now.getMonth()===calM&&now.getDate()===d,evs=getEventsForDate(ds),hasEv=evs.length>0;let chips=evs.slice(0,4).map(ev=>{const cl={reg:'c-reg',rec:'c-rec',spot:'c-reg',pend:'c-pend',ok:'c-ok',take:'c-take'}[ev.type]||'c-reg';const own=cur&&ev.tid===cur.id;return`<div class="chip ${cl}" style="${own?'font-weight:700;border-left:2px solid var(--blue);padding-left:3px':'opacity:.75'}">${own?'':'<span style="font-size:.6em;opacity:.6">'+tn(ev.tid)+'：</span>'}${own?ev.label:ev.label}</div>`;}).join('');if(evs.length>4)chips+=`<div class="chip c-pend">+${evs.length-4}</div>`;h+=`<div class="mc ${isT?'tod':''} ${hasEv?'hev':''}" ${hasEv?`onclick="showDay('${ds}')"`:''}><div class="mdt">${d}</div>${chips}</div>`;}
+  for(let d=1;d<=days;d++){const ds=calY+'-'+String(calM+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),isT=now.getFullYear()===calY&&now.getMonth()===calM&&now.getDate()===d,evs=getEventsForDate(ds),hasEv=evs.length>0;let chips=evs.slice(0,4).map(ev=>{const cl=({reg:'c-reg',rec:'c-rec',spot:'c-reg',pend:'c-pend',ok:'c-ok',take:'c-take'}[ev.type]||'c-reg')+(ev.type==='ok'&&isUrgentSub(ds)?' urgent':'');const own=cur&&ev.tid===cur.id;return`<div class="chip ${cl}" style="${own?'font-weight:700;border-left:2px solid var(--blue);padding-left:3px':'opacity:.75'}">${own?'':'<span style="font-size:.6em;opacity:.6">'+tn(ev.tid)+'：</span>'}${own?ev.label:ev.label}</div>`;}).join('');if(evs.length>4)chips+=`<div class="chip c-pend">+${evs.length-4}</div>`;h+=`<div class="mc ${isT?'tod':''} ${hasEv?'hev':''}" ${hasEv?`onclick="showDay('${ds}')"`:''}><div class="mdt">${d}</div>${chips}</div>`;}
   h+='</div>';document.getElementById('cal-body').innerHTML=h;
 }
 function renderWeek(){
@@ -2188,7 +2607,7 @@ function renderWeek(){
       if(endMin<=0||startMin>=(END_H-START_H+1)*60)return;
       const top=50+Math.max(0,startMin/60*ROW_H);
       const height=Math.max(16,(endMin-startMin)/60*ROW_H-2);
-      const cl={reg:'ev-reg',rec:'ev-rec',spot:'ev-reg',pend:'ev-pend',ok:'ev-ok',take:'ev-take'}[ev.type]||'ev-reg';
+      const cl=({reg:'ev-reg',rec:'ev-rec',spot:'ev-reg',pend:'ev-pend',ok:'ev-ok',take:'ev-take'}[ev.type]||'ev-reg')+(ev.type==='ok'&&isUrgentSub(ds)?' urgent':'');
       const isOwn=cur&&ev.tid===cur.id;
       h+=`<div class="wev ${cl}" onclick="showDay('${ds}')"
         style="position:absolute;top:${top}px;left:2px;right:2px;height:${height}px;
@@ -2421,7 +2840,7 @@ function renderDay(){
       const startMin=(sh-START_H)*60+sm,endMin=(eh-START_H)*60+em;
       if(endMin<=0||startMin>=(END_H-START_H)*60)return;
       const top=Math.max(0,startMin/60*ROW_H),height=Math.max(18,(endMin-startMin)/60*ROW_H-2);
-      const cl={reg:'ev-reg',rec:'ev-rec',spot:'ev-reg',pend:'ev-pend',ok:'ev-ok',take:'ev-take'}[ev.type]||'ev-reg';
+      const cl=({reg:'ev-reg',rec:'ev-rec',spot:'ev-reg',pend:'ev-pend',ok:'ev-ok',take:'ev-take'}[ev.type]||'ev-reg')+(ev.type==='ok'&&isUrgentSub(ds)?' urgent':'');
       h+=`<div class="wev ${cl}" onclick="event.stopPropagation();showDay('${ds}')" style="position:absolute;top:${top}px;left:2px;right:2px;height:${height}px;overflow:hidden;cursor:pointer;z-index:2;border-radius:4px;padding:2px 4px;font-size:.62rem;line-height:1.3;box-sizing:border-box;${cur&&ev.tid===cur.id?'font-weight:700':'opacity:.85'}"><div style="font-weight:600">${ev.start}–${ev.end}</div><div>${ev.label}</div></div>`;
     });
     h+=`</div>`;
@@ -2707,11 +3126,12 @@ function openExportModal(){
   else{expSel.disabled=false;expSel.value='';}
   document.getElementById('exp-range').value='month';document.getElementById('exp-custom-row').style.display='none';
   document.getElementById('exp-month').value=new Date().ymd().slice(0,7);
-  openOv('ov-export');
+  openOv('ov-export');renderExpConfirm();
 }
 function getExportDates(range){const now=new Date();if(range==='week'){const day=now.getDay(),diff=day===0?-6:1-day,mon=new Date(now);mon.setDate(now.getDate()+diff);return Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d.ymd();});}else if(range==='month'){const y=now.getFullYear(),m=now.getMonth()+1,days=new Date(y,m,0).getDate();return Array.from({length:days},(_,i)=>y+'-'+String(m).padStart(2,'0')+'-'+String(i+1).padStart(2,'0'));}else{const mv=document.getElementById('exp-month').value;if(!mv)return[];const[y,m]=mv.split('-').map(Number),days=new Date(y,m,0).getDate();return Array.from({length:days},(_,i)=>y+'-'+String(m).padStart(2,'0')+'-'+String(i+1).padStart(2,'0'));}}
 function doExport(){
   const tid=document.getElementById('exp-t').value; // 空字串 = 全部師資
+  {const _m=expMonth();if(!isAdm()&&_m&&['none','changed'].includes(confirmState(cur.id,_m))){toast('請先核對並確認本月課程，再匯出段數表');renderExpConfirm();return;}}
   const range=document.getElementById('exp-range').value,dates=getExportDates(range);
   const tname=tid?tn(tid):'全部師資';
   const branchKw=(document.getElementById('exp-branch')?.value||'').trim().toLowerCase();
@@ -2759,7 +3179,12 @@ function doExport(){
 // MODAL / TOAST
 const openOv=id=>document.getElementById(id).classList.add('open');
 const closeOv=id=>document.getElementById(id).classList.remove('open');
-function toast(msg,ok=false){const el=document.getElementById('toast');el.textContent=msg;el.className='show'+(ok?' ok':'');setTimeout(()=>el.className='',2600);}
+let _toastTimer=null,_failAt=0;
+function toast(msg,ok=false){
+  if(ok&&Date.now()-_failAt<2500)return; // 剛寫入失敗：不要被後面的成功訊息蓋掉
+  const el=document.getElementById('toast');el.textContent=msg;el.className='show'+(ok?' ok':'');
+  clearTimeout(_toastTimer);_toastTimer=setTimeout(()=>el.className='',ok?2600:3600);
+}
 
 // INIT
 initCal();
@@ -3014,6 +3439,10 @@ async function saveNcQuickAdd(){
   const fee=parseFloat(document.getElementById('qa-fee').value)||0;
   const ds2=getFeeAmount_('qa','ds');
   const lec=getFeeAmount_('qa','lec');
+  if(badTime(start,end,isRec?(document.getElementById('qa-from').value||date):null,isRec?document.getElementById('qa-to').value:null))return;
+  {const _f=document.getElementById('qa-from').value||date,_t=document.getElementById('qa-to').value||null;
+   const _l=isRec?recConflicts(cur.id,{wd:new Date(date).getDay(),freq:'weekly',start,end,from:_f,to:_t}):findConflicts(cur.id,date,start,end);
+   if(!(await conflictGate(cur.id,_l,dept+branch+' '+grade)))return;}
   if(isRec){
     const wd=new Date(date).getDay();
     const from=document.getElementById('qa-from').value||date;
@@ -3071,7 +3500,7 @@ function renderMyHolidays(){
 }
 window.setupLeave=setupLeave;
 window.leaveTab=leaveTab; window.saveMyHoliday=saveMyHoliday;
-window.renderMyHolidays=renderMyHolidays; window.initMyHoliday=initMyHoliday; window.addSess=addSess; window.clearLeave=clearLeave; window.submitLeave=submitLeave; window.renderSub=renderSub; window.openTake=openTake; window.doTake=doTake;
+window.renderMyHolidays=renderMyHolidays; window.initMyHoliday=initMyHoliday; window.addSess=addSess; window.clearLeave=clearLeave; window.submitLeave=submitLeave; window.openTake=openTake; window.doTake=doTake;
 window.rvTab=rvTab; window.renderReview=renderReview; window.approve=approve; window.reject=reject; window.deleteRequest=deleteRequest;
 window.calStep=calStep; window.calToday=calToday; window.setView=setView; window.calDayNav=calDayNav; window.showDay=showDay; window.renderDay=renderDay; window.renderCal=renderCal; window.renderWeek=renderWeek; window.renderOverview=renderOverview;
 window.openExportModal=openExportModal; window.doExport=doExport;
