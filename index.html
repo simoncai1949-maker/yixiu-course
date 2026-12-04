@@ -299,7 +299,7 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
     <div class="sb-ftxt"><span class="sync-dot" id="sync-dot"></span>易學國文</div>
     <button class="logout-btn" onclick="doLogout()">登出</button>
   </div>
-  <div style="font-size:.54rem;color:rgba(255,255,255,.15);text-align:center;padding:6px 0 10px;letter-spacing:.5px;border-top:1px solid rgba(255,255,255,.05)">最後維護：2026/12/04　v114</div>
+  <div style="font-size:.54rem;color:rgba(255,255,255,.15);text-align:center;padding:6px 0 10px;letter-spacing:.5px;border-top:1px solid rgba(255,255,255,.05)">最後維護：2026/12/04　v115</div>
 </nav>
 <div class="mob-nav" id="mob-nav"></div>
 <div id="mob-sb-overlay" onclick="toggleMobSidebar()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:900"></div>
@@ -382,6 +382,7 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
 
     <div id="pg-newcourse" class="pg" style="display:none">
       <div class="notice">常態課程每週自動重複出現在行事曆；點狀課程為單次課程。</div>
+      <div class="fg" id="nc-tid-row" style="display:none;max-width:340px;margin-bottom:12px"><label>授課老師（要幫哪一位新增／管理課程）</label><select id="nc-tid" onchange="ncTidChange()"></select></div>
       <div class="tabs">
         <button class="tab on" onclick="ncTab(this,'rec')">常態課程（每週）</button>
         <button class="tab" onclick="ncTab(this,'spot')">點狀課程（單次）</button>
@@ -525,22 +526,12 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
     </div>
 
     <div id="pg-schedule" class="pg" style="display:none">
-      <div class="notice">管理員可在此為師資輸入或管理課程。</div>
+      <div class="notice">所有老師的常態課總覽與學期複製。要新增課程請到「新增課程」。</div>
       <div class="tabs">
-        <button class="tab on" onclick="schTab(this,'week')">週課表格</button>
-        <button class="tab" onclick="schTab(this,'single')">逐堂新增</button>
-        <button class="tab" onclick="schTab(this,'rec')">常態課程</button>
-        <button class="tab" onclick="schTab(this,'all')">所有課程</button>
+        <button class="tab on" onclick="schTab(this,'rec')">常態課總覽</button>
+        <button class="tab" onclick="schTab(this,'all')">所有課程（原始清單）</button>
       </div>
-      <div id="sch-week-panel">
-        <div class="card"><div class="ch"><div class="ct"><div class="dot"></div>選擇師資與週次</div></div><div class="cb"><div class="gr g2" style="max-width:360px;margin-bottom:0"><div class="fg"><label>師資</label><select id="sch-t" onchange="renderSchGrid()"></select></div><div class="fg"><label>週次</label><input type="date" id="sch-d" onchange="renderSchGrid()"></div></div></div></div>
-        <div class="card" id="sch-card" style="display:none"><div class="ch"><div class="ct"><div class="dot"></div>週課表</div><div style="display:flex;gap:5px"><button class="btn bg bsm" onclick="clearWeek()">清除本週</button><button class="btn bn bsm" onclick="saveWeek()">儲存</button></div></div><div class="cb" style="overflow-x:auto"><table class="ctbl" id="ctbl"></table><div class="hint">格式：文城 中平 國八 ／ 方華 東興 國九</div></div></div>
-      </div>
-      <div id="sch-single-panel" style="display:none">
-        <div class="card"><div class="ch"><div class="ct"><div class="dot"></div>新增單堂課程</div></div><div class="cb"><div class="gr g2"><div class="fg"><label>師資</label><select id="sc-t"></select></div><div class="fg"><label>日期</label><input type="date" id="sc-d"></div></div><div class="gr g2"><div class="fg"><label>開始</label><input type="time" id="sc-s" value="08:00"></div><div class="fg"><label>結束</label><input type="time" id="sc-e" value="09:00"></div></div><div class="gr g3"><div class="fg"><label>班部</label><input type="text" id="sc-dept" placeholder="文城"></div><div class="fg"><label>分校</label><input type="text" id="sc-branch" placeholder="中平"></div><div class="fg"><label>年段</label><input type="text" id="sc-grade" placeholder="國八"></div></div><div class="hint">格式：文城 中平 國八</div><div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn bn" onclick="doAddSingle()">新增</button></div></div></div>
-        <div class="card"><div class="ch"><div class="ct"><div class="dot"></div>已新增課程</div><select id="sc-filter-t" onchange="renderSingleList()" style="font-size:.77rem;padding:3px 8px;width:auto"></select></div><div class="cb" style="padding:0"><div id="single-list"></div></div></div>
-      </div>
-      <div id="sch-rec-panel" style="display:none">
+      <div id="sch-rec-panel">
         <div class="card">
           <div class="ch">
             <div class="ct"><div class="dot"></div>所有師資常態課程</div>
@@ -1306,9 +1297,9 @@ function pageInit(p){
   if(p==='home')renderHome();
   if(p==='cpw')backupInfo();
   if(p==='cal')renderCal();
-  if(p==='mycourses'){const mcTsel=document.getElementById('mc-t-sel');if(mcTsel){if(isAdm()){mcTsel.style.display='inline-block';mcTsel.innerHTML='<option value="">— 全部師資 —</option>'+S.teachers.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');}else mcTsel.style.display='none';}renderMyCourses();}
-  if(p==='newcourse'){renderRecList();renderSpotList();populateCopyFrom();}
-  if(p==='schedule'){renderSchGrid();renderSingleList();renderAllCourses();}
+  if(p==='mycourses'){const mcTsel=document.getElementById('mc-t-sel');if(mcTsel){if(isAdm()){mcTsel.style.display='inline-block';mcTsel.innerHTML='<option value="">— 全部師資 —</option><option value="'+ADMIN_ID+'">易學國文</option>'+S.teachers.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');}else mcTsel.style.display='none';}renderMyCourses();}
+  if(p==='newcourse'){ncTidFill();renderRecList();renderSpotList();populateCopyFrom();}
+  if(p==='schedule'){schTab(document.querySelector('#pg-schedule .tab'),'rec');}
   if(p==='teachers')renderTeachers();
   if(p==='leave'){
     const lvMonth=document.getElementById('lv-month-sel');
@@ -1356,7 +1347,7 @@ const NAV={
     {k:'home',ico:'🏠',t:'今日待辦',m:'待辦'},
     {k:'cal',ico:'📅',t:'行事曆'},
     {k:'review',ico:'✅',t:'審核・代課',m:'審核',badge:'review+sub',tabs:[['review','審核申請','review'],['sub','代課接課','sub'],['leave','代為申請']]},
-    {k:'course',ico:'📚',t:'課程管理',m:'課程',tabs:[['mycourses','課表瀏覽'],['schedule','課表管理'],['newcourse','新增課程'],['exportsch','匯出課表']]},
+    {k:'course',ico:'📚',t:'課程管理',m:'課程',tabs:[['mycourses','課表瀏覽'],['newcourse','新增課程'],['schedule','常態課總覽'],['exportsch','匯出課表']]},
     {k:'teachers',ico:'👤',t:'師資管理',m:'師資'},
     {k:'journals-browse',ico:'📓',t:'教師日誌'},
     {k:'finance',ico:'💰',t:'財務總覽'},
@@ -1477,6 +1468,19 @@ async function deleteTeacher(id){
   await fsDel('teachers',id);await logHistory('teacher','刪除師資：'+t.name,ADMIN_ID);toast('已刪除師資',true);
 }
 window.deleteTeacher=deleteTeacher;
+// 新增課程頁：老師固定是自己；管理員可選任一位老師（預設自己＝易學國文）
+function ncTid(){if(!isAdm())return cur.id;const el=document.getElementById('nc-tid');return (el&&el.value)||cur.id;}
+function ncTidFill(){
+  const row=document.getElementById('nc-tid-row'),el=document.getElementById('nc-tid');
+  row.style.display=isAdm()?'block':'none';if(!isAdm())return;
+  const v=el.value;el.innerHTML=`<option value="${ADMIN_ID}">易學國文（自己）</option>`+S.teachers.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+  el.value=[...el.options].some(o=>o.value===v)?v:ADMIN_ID;
+}
+function ncTidChange(){
+  renderRecList();renderSpotList();populateCopyFrom();populateSpotFromRec();
+  if(document.getElementById('nc-calcal').style.display!=='none')renderNcCal();
+}
+window.ncTidChange=ncTidChange;
 function badTime(start,end,from,to){
   if(!start||!end){toast('請填寫上課時間');return true;}
   if(end<=start){toast('結束時間要晚於開始時間');return true;}
@@ -1813,7 +1817,7 @@ const PAGE_REFRESH={
   cal:()=>renderCal(),
   mycourses:()=>renderMyCourses(),
   newcourse:()=>{renderRecList();renderSpotList();},
-  schedule:()=>{renderSingleList();renderAllCourses();},
+  schedule:()=>{renderSchRecList();renderAllCourses();},
   teachers:()=>renderTeachers(),
   sub:()=>renderSub(),
   review:()=>renderReview(),
@@ -1969,13 +1973,12 @@ function fillSel(){
   const opts=S.teachers.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
   const full='<option value="">— 請選擇師資 —</option>'+opts;
   const fullWithAll='<option value="">全部師資</option>'+opts;
-  ['sch-t','sc-t'].forEach(id=>{const el=document.getElementById(id);if(!el)return;const v=el.value;el.innerHTML=full;el.value=v||'';});
   const expEl=document.getElementById('exp-t');
   if(expEl){const v=expEl.value;expEl.innerHTML=fullWithAll;expEl.value=v||'';}
   const lv=document.getElementById('lv-t');
   if(lv){if(isAdm()){const v=lv.value;lv.innerHTML=full;lv.value=v||'';document.getElementById('lv-t-row').style.display='flex';}else{lv.innerHTML=`<option value="${cur.id}">${cur.name}</option>`;document.getElementById('lv-t-row').style.display='none';}}
   const ts=document.getElementById('take-sel');if(ts){const v=ts.value;ts.innerHTML='<option value="">— 請選擇 —</option>'+opts;ts.value=v||'';}
-  ['sc-filter-t','all-filter-t'].forEach(id=>{const el=document.getElementById(id);if(!el)return;const v=el.value;el.innerHTML='<option value="">全部師資</option>'+opts;el.value=v||'';});
+  ['all-filter-t'].forEach(id=>{const el=document.getElementById(id);if(!el)return;const v=el.value;el.innerHTML='<option value="">全部師資</option>'+opts;el.value=v||'';});
 }
 
 // TEACHERS
@@ -2026,8 +2029,7 @@ const wkMon=ds=>{const d=ds?new Date(ds):new Date(),dy=d.getDay(),df=dy===0?-6:1
 const wkDate=(mon,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d.ymd();};
 function schTab(el,tab){
   document.querySelectorAll('#pg-schedule .tab').forEach(x=>x.classList.remove('on'));el.classList.add('on');
-  ['week','single','rec','all'].forEach(t=>{const p=document.getElementById('sch-'+t+'-panel');if(p)p.style.display=t===tab?'block':'none';});
-  if(tab==='single'){fillSel();renderSingleList();}
+  ['rec','all'].forEach(t=>{const p=document.getElementById('sch-'+t+'-panel');if(p)p.style.display=t===tab?'block':'none';});
   if(tab==='all')renderAllCourses();
   if(tab==='rec'){const sel=document.getElementById('sch-rec-filter');if(sel){const opts=S.teachers.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');sel.innerHTML='<option value="">全部師資</option>'+opts;}renderSchRecList();}
 }
@@ -2045,33 +2047,6 @@ async function confirmDelRec(id){const r=S.recurring.find(x=>x.id===id);if(!r)re
 let adminEditRecId=null;
 function adminEditRec(id){adminEditRecId=id;const r=S.recurring.find(x=>x.id===id);if(!r)return;document.getElementById('ae-dept').value=r.dept;document.getElementById('ae-branch').value=r.branch;document.getElementById('ae-grade').value=r.grade;document.getElementById('ae-start').value=r.start;document.getElementById('ae-end').value=r.end;document.getElementById('ae-info').textContent='常態課程（修改後所有週次同步更新）';adminEditData={type:'rec',id};openOv('ov-admin-edit');}
 
-function renderSchGrid(){
-  const tid=document.getElementById('sch-t').value,dv=document.getElementById('sch-d').value,card=document.getElementById('sch-card');
-  if(!tid){card.style.display='none';return;}card.style.display='block';
-  const mon=wkMon(dv),dates=[0,1,2,3,4,5,6].map(i=>wkDate(mon,i));
-  let h='<thead><tr><th style="min-width:52px">時間</th>';
-  WDS.forEach((d,i)=>h+=`<th>${d}<br><span style="font-size:.61rem;font-weight:300">${dates[i].slice(5).replace('-','/')}</span></th>`);
-  h+='</tr></thead><tbody>';
-  PERIODS.forEach(p=>{h+=`<tr><td class="tc">${p.l}</td>`;dates.forEach(date=>{const ex=S.courses.find(c=>c.tid===tid&&c.date===date&&c.start===p.s),val=ex?`${ex.dept} ${ex.branch} ${ex.grade}`:'';h+=`<td class="${val?'fi':''}"><input type="text" placeholder="班部 分校 年段" value="${val}" data-date="${date}" data-s="${p.s}" data-e="${p.e}" data-tid="${tid}" onchange="cellCh(this)" onfocus="this.parentElement.classList.add('fi')" onblur="if(!this.value)this.parentElement.classList.remove('fi')" /></td>`;});h+='</tr>';});
-  h+='</tbody>';document.getElementById('ctbl').innerHTML=h;
-}
-async function cellCh(inp){const{dataset:{tid,date,s,e}}=inp;const ex=S.courses.find(c=>c.tid===tid&&c.date===date&&c.start===s);const val=inp.value.trim();if(ex)await fsDel('courses',ex.id);if(val){const pts=val.split(/ +/);await fsAdd('courses',{tid,date,start:s,end:e,dept:pts[0]||'',branch:pts[1]||'',grade:pts[2]||'',fee:0,ds:0,lec:0});inp.parentElement.classList.add('fi');}else inp.parentElement.classList.remove('fi');}
-function saveWeek(){toast('課表已儲存',true);renderCal();}
-async function clearWeek(){const tid=document.getElementById('sch-t').value,mon=wkMon(document.getElementById('sch-d').value),dates=[0,1,2,3,4,5,6].map(i=>wkDate(mon,i));await Promise.all(S.courses.filter(c=>c.tid===tid&&dates.includes(c.date)).map(c=>fsDel('courses',c.id)));renderSchGrid();}
-async function doAddSingle(){const tid=document.getElementById('sc-t').value,date=document.getElementById('sc-d').value,start=document.getElementById('sc-s').value,end=document.getElementById('sc-e').value,dept=document.getElementById('sc-dept').value.trim(),branch=document.getElementById('sc-branch').value.trim(),grade=document.getElementById('sc-grade').value.trim();if(!tid||!date||!dept||!branch||!grade){toast('請完整填寫');return;}if(badTime(start,end))return;if(!(await conflictGate(tid,findConflicts(tid,date,start,end),dept+branch+' '+grade)))return;await fsAdd('courses',{tid,date,start,end,dept,branch,grade,fee:0,ds:0,lec:0});['sc-d','sc-dept','sc-branch','sc-grade'].forEach(id=>document.getElementById(id).value='');toast('課程已新增',true);}
-function renderSingleList(){
-  const el=document.getElementById('single-list');
-  const fid=document.getElementById('sc-filter-t').value;
-  let cs=S.courses.filter(c=>!fid||c.tid===fid).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
-  if(!cs.length){el.innerHTML='<div class="empty" style="padding:16px"><div class="ei">📋</div>尚無課程</div>';return;}
-  let rows='';
-  cs.forEach(c=>{rows+=`<tr><td><input type="checkbox" class="course-cb" data-id="${c.id}" style="accent-color:var(--blue)"></td><td style="font-weight:500">${tn(c.tid)}</td><td>${c.date}</td><td>${c.start}–${c.end}</td><td>${c.dept}</td><td>${c.branch}</td><td>${c.grade}</td><td><button class="btn bdel bxs" onclick="safeDelete('courses','${c.id}','確定刪除？')">刪</button></td></tr>`;});
-  el.innerHTML=`<div style="display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--bdr);align-items:center;flex-wrap:wrap"><input type="checkbox" id="select-all-cb" onchange="toggleAllCb(this)" style="accent-color:var(--blue)"><label for="select-all-cb" style="font-size:.76rem;color:var(--muted);margin:0;cursor:pointer">全選</label><button class="btn bg bsm" onclick="bulkSelectAll()">全選</button><button class="btn bg bsm" onclick="bulkSelectNone()">取消全選</button><button class="btn bdel bsm" onclick="bulkDelete()">🗑 批量刪除</button><span style="font-size:.72rem;color:var(--muted);margin-left:4px">共 ${cs.length} 堂</span></div><table class="tbl"><thead><tr><th style="width:30px"><input type="checkbox" onchange="document.querySelectorAll('.course-cb').forEach(x=>x.checked=this.checked)" style="accent-color:var(--blue)"></th><th>師資</th><th>日期</th><th>時間</th><th>班部</th><th>分校</th><th>年段</th><th style="width:48px"></th></tr></thead><tbody>${rows}</tbody></table>`;
-}
-function toggleAllCb(master){document.querySelectorAll('.course-cb').forEach(x=>x.checked=master.checked);}
-function bulkSelectAll(){document.querySelectorAll('.course-cb').forEach(x=>x.checked=true);const m=document.getElementById('select-all-cb');if(m)m.checked=true;}
-function bulkSelectNone(){document.querySelectorAll('.course-cb').forEach(x=>x.checked=false);const m=document.getElementById('select-all-cb');if(m)m.checked=false;}
-async function bulkDelete(){const ids=Array.from(document.querySelectorAll('.course-cb:checked')).map(x=>x.dataset.id);if(!ids.length){toast('請先勾選要刪除的課程');return;}if(!confirm('確定要刪除選取的 '+ids.length+' 堂課程嗎？'))return;await Promise.all(ids.map(id=>fsDel('courses',id)));toast('已刪除 '+ids.length+' 堂課程',true);}
 function renderAllCourses(){
   const el=document.getElementById('all-courses-list'),fid=document.getElementById('all-filter-t').value,fm=document.getElementById('all-filter-m').value;
   let all=[];
@@ -2088,7 +2063,7 @@ function renderAllCourses(){
 }
 
 async function saveRecurring(){
-  const tid=cur.id,dept=document.getElementById('rc-dept').value.trim(),branch=document.getElementById('rc-branch').value.trim(),grade=document.getElementById('rc-grade').value.trim();
+  const tid=ncTid(),dept=document.getElementById('rc-dept').value.trim(),branch=document.getElementById('rc-branch').value.trim(),grade=document.getElementById('rc-grade').value.trim();
   if(!dept||!branch||!grade){toast('請填寫班部、分校、年段');return;}
   const freq=document.getElementById('rc-freq')?.value||'weekly';
   if(badTime(document.getElementById('rc-s').value,document.getElementById('rc-e').value,document.getElementById('rc-from').value,document.getElementById('rc-to').value))return;
@@ -2100,7 +2075,7 @@ async function saveRecurring(){
   toast('常態課程已新增',true);
 }
 function renderRecList(){
-  const el=document.getElementById('rec-list'),rs=S.recurring.filter(r=>r.tid===cur.id);
+  const el=document.getElementById('rec-list'),rs=S.recurring.filter(r=>r.tid===ncTid());
   if(!rs.length){el.innerHTML='<div class="empty"><div class="ei">📅</div>尚無常態課程</div>';return;}
   const wl=['日','一','二','三','四','五','六'],freqL={weekly:'每週',biweekly:'隔週',monthly:'每月'};
   let rows='';
@@ -2165,15 +2140,15 @@ async function saveEditRec(){
 }
 
 // SPOTS
-function populateCopyFrom(){const sel=document.getElementById('sp-copy');if(!sel)return;const wl=['日','一','二','三','四','五','六'];sel.innerHTML='<option value="">不複製</option>'+S.recurring.filter(r=>r.tid===cur.id).map(r=>`<option value="${r.id}">每週${wl[r.wd]} ${r.dept}${r.branch}${r.grade}</option>`).join('');}
-function populateSpotFromRec(){const sel=document.getElementById('sp-from-rec');if(!sel)return;const wl=['日','一','二','三','四','五','六'],freqL={weekly:'每週',biweekly:'隔週',monthly:'每月'};sel.innerHTML='<option value="">— 選常態課程快速帶入 —</option>'+S.recurring.filter(r=>r.tid===cur.id).map(r=>`<option value="${r.id}">${freqL[r.freq||'weekly']}${wl[r.wd]} ${r.start}–${r.end} ${r.dept}${r.branch}${r.grade}</option>`).join('');}
+function populateCopyFrom(){const sel=document.getElementById('sp-copy');if(!sel)return;const wl=['日','一','二','三','四','五','六'];sel.innerHTML='<option value="">不複製</option>'+S.recurring.filter(r=>r.tid===ncTid()).map(r=>`<option value="${r.id}">每週${wl[r.wd]} ${r.dept}${r.branch}${r.grade}</option>`).join('');}
+function populateSpotFromRec(){const sel=document.getElementById('sp-from-rec');if(!sel)return;const wl=['日','一','二','三','四','五','六'],freqL={weekly:'每週',biweekly:'隔週',monthly:'每月'};sel.innerHTML='<option value="">— 選常態課程快速帶入 —</option>'+S.recurring.filter(r=>r.tid===ncTid()).map(r=>`<option value="${r.id}">${freqL[r.freq||'weekly']}${wl[r.wd]} ${r.start}–${r.end} ${r.dept}${r.branch}${r.grade}</option>`).join('');}
 function spFromRecChange(sel){if(!sel.value)return;const r=S.recurring.find(x=>x.id===sel.value);if(!r)return;document.getElementById('sp-dept').value=r.dept;document.getElementById('sp-branch').value=r.branch;document.getElementById('sp-grade').value=r.grade;document.getElementById('sp-s').value=r.start;document.getElementById('sp-e').value=r.end;document.getElementById('sp-fee').value=r.fee||0;document.getElementById('sp-ds').value=r.ds||0;document.getElementById('sp-lec').value=r.lec||0;sel.value='';}
 document.addEventListener('change',e=>{if(e.target.id!=='sp-copy')return;const r=S.recurring.find(x=>x.id===e.target.value);if(!r)return;document.getElementById('sp-dept').value=r.dept;document.getElementById('sp-branch').value=r.branch;document.getElementById('sp-grade').value=r.grade;document.getElementById('sp-s').value=r.start;document.getElementById('sp-e').value=r.end;document.getElementById('sp-fee').value=r.fee||0;document.getElementById('sp-ds').value=r.ds||0;document.getElementById('sp-lec').value=r.lec||0;});
-async function saveSpot(){const tid=cur.id,date=document.getElementById('sp-d').value,dept=document.getElementById('sp-dept').value.trim(),branch=document.getElementById('sp-branch').value.trim(),grade=document.getElementById('sp-grade').value.trim();if(!dept||!branch||!grade||!date){toast('請填寫完整資訊');return;}if(badTime(document.getElementById('sp-s').value,document.getElementById('sp-e').value))return;if(!(await conflictGate(tid,findConflicts(tid,date,document.getElementById('sp-s').value,document.getElementById('sp-e').value),dept+branch+' '+grade)))return;await fsAdd('spots',{tid,date,start:document.getElementById('sp-s').value,end:document.getElementById('sp-e').value,dept,branch,grade,fee:parseFloat(document.getElementById('sp-fee').value)||0,ds:getFeeAmount_('sp','ds'),lec:getFeeAmount_('sp','lec')});['sp-dept','sp-branch','sp-grade','sp-d','sp-fee','sp-ds','sp-lec'].forEach(id=>document.getElementById(id).value='');toast('點狀課程已新增',true);}
+async function saveSpot(){const tid=ncTid(),date=document.getElementById('sp-d').value,dept=document.getElementById('sp-dept').value.trim(),branch=document.getElementById('sp-branch').value.trim(),grade=document.getElementById('sp-grade').value.trim();if(!dept||!branch||!grade||!date){toast('請填寫完整資訊');return;}if(badTime(document.getElementById('sp-s').value,document.getElementById('sp-e').value))return;if(!(await conflictGate(tid,findConflicts(tid,date,document.getElementById('sp-s').value,document.getElementById('sp-e').value),dept+branch+' '+grade)))return;await fsAdd('spots',{tid,date,start:document.getElementById('sp-s').value,end:document.getElementById('sp-e').value,dept,branch,grade,fee:parseFloat(document.getElementById('sp-fee').value)||0,ds:getFeeAmount_('sp','ds'),lec:getFeeAmount_('sp','lec')});['sp-dept','sp-branch','sp-grade','sp-d','sp-fee','sp-ds','sp-lec'].forEach(id=>document.getElementById(id).value='');toast('點狀課程已新增',true);}
 function renderSpotList(){
   const el=document.getElementById('spot-list');
   const mv=document.getElementById('sp-filter-month').value;
-  let spots=S.spots.filter(s=>s.tid===cur.id&&(!mv||s.date.startsWith(mv))).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
+  let spots=S.spots.filter(s=>s.tid===ncTid()&&(!mv||s.date.startsWith(mv))).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
   if(!spots.length){el.innerHTML='<div class="empty"><div class="ei">📅</div>尚無點狀課程</div>';return;}
   let rows='';
   spots.forEach(s=>{rows+=`<tr><td><input type="checkbox" class="spot-cb" data-id="${s.id}" style="accent-color:var(--blue)"></td><td>${s.date}</td><td>${s.start}–${s.end}</td><td>${s.dept} ${s.branch}</td><td>${s.grade}</td><td style="display:flex;gap:4px"><button class="btn bg bxs" onclick="openEditSpot('${s.id}')">✏️</button><button class="btn bdel bxs" onclick="safeDelete('spots','${s.id}','確定刪除？')">刪</button></td></tr>`;});
@@ -3246,9 +3221,7 @@ window.renderTeachers=renderTeachers; window.openAddTeacher=openAddTeacher; wind
 window.openEditTeacher=openEditTeacher; window.saveEditTeacher=saveEditTeacher;
 window.openRp=openRp; window.doResetPw=doResetPw; window.openPerm=openPerm; window.savePerm=savePerm;
 window.fsDel=fsDel; window.safeDelete=safeDelete;
-window.schTab=schTab; window.renderSchGrid=renderSchGrid; window.cellCh=cellCh; window.saveWeek=saveWeek; window.clearWeek=clearWeek;
-window.doAddSingle=doAddSingle; window.renderSingleList=renderSingleList; window.renderAllCourses=renderAllCourses;
-window.toggleAllCb=toggleAllCb; window.bulkSelectAll=bulkSelectAll; window.bulkSelectNone=bulkSelectNone; window.bulkDelete=bulkDelete;
+window.schTab=schTab; window.renderAllCourses=renderAllCourses;
 window.renderSchRecList=renderSchRecList; window.confirmDelRec=confirmDelRec; window.adminEditRec=adminEditRec;
 window.saveRecurring=saveRecurring; window.renderRecList=renderRecList; window.delRecurring=delRecurring;
 window.openEditRecModal=openEditRecModal; window.saveEditRec=saveEditRec;
@@ -3275,7 +3248,7 @@ function renderNcCal(){
   for(let i=0;i<first;i++)h+='<div class="mc emp"></div>';
   for(let d=1;d<=days;d++){
     const ds=ncCalY+'-'+String(ncCalM+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
-    const evs=getMyCourseEvents(cur.id,ds);
+    const evs=getMyCourseEvents(ncTid(),ds);
     const isToday=ds===todayStr;
     // Each chip opens edit for that specific course
     let chips=evs.map((ev,i)=>{
@@ -3311,7 +3284,7 @@ function ncOpenFromCache(key){
 }
 // Day picker: show existing courses + add new option
 function ncDayPicker(ds){
-  const evs=getMyCourseEvents(cur.id,ds);
+  const evs=getMyCourseEvents(ncTid(),ds);
   // Build picker UI in the modal
   const typeL={rec:'常態',spot:'點狀',admin:'管理'};
   let html=`<div style="margin-bottom:12px;font-size:.82rem;font-weight:500;color:var(--navy)">${ds} 的課程</div>`;
@@ -3441,16 +3414,16 @@ async function saveNcQuickAdd(){
   const lec=getFeeAmount_('qa','lec');
   if(badTime(start,end,isRec?(document.getElementById('qa-from').value||date):null,isRec?document.getElementById('qa-to').value:null))return;
   {const _f=document.getElementById('qa-from').value||date,_t=document.getElementById('qa-to').value||null;
-   const _l=isRec?recConflicts(cur.id,{wd:new Date(date).getDay(),freq:'weekly',start,end,from:_f,to:_t}):findConflicts(cur.id,date,start,end);
-   if(!(await conflictGate(cur.id,_l,dept+branch+' '+grade)))return;}
+   const _l=isRec?recConflicts(ncTid(),{wd:new Date(date).getDay(),freq:'weekly',start,end,from:_f,to:_t}):findConflicts(ncTid(),date,start,end);
+   if(!(await conflictGate(ncTid(),_l,dept+branch+' '+grade)))return;}
   if(isRec){
     const wd=new Date(date).getDay();
     const from=document.getElementById('qa-from').value||date;
     const to=document.getElementById('qa-to').value||null;
-    await fsAdd('recurring',{tid:cur.id,wd,freq:'weekly',start,end,dept,branch,grade,fee,ds:ds2,lec,from,to});
+    await fsAdd('recurring',{tid:ncTid(),wd,freq:'weekly',start,end,dept,branch,grade,fee,ds:ds2,lec,from,to});
     toast('✅ 常態課程已新增',true);
   } else {
-    await fsAdd('spots',{tid:cur.id,date,start,end,dept,branch,grade,fee,ds:ds2,lec});
+    await fsAdd('spots',{tid:ncTid(),date,start,end,dept,branch,grade,fee,ds:ds2,lec});
     toast('✅ 點狀課程已新增',true);
   }
   closeOv('ov-nc-quick-add');
