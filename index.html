@@ -310,7 +310,7 @@ th .hol{background:rgba(255,255,255,.92);}th .hol.off{background:#ef4444;color:#
     <div class="sb-ftxt"><span class="sync-dot" id="sync-dot"></span>易學國文</div>
     <button class="logout-btn" onclick="doLogout()">登出</button>
   </div>
-  <div style="font-size:.54rem;color:rgba(255,255,255,.15);text-align:center;padding:6px 0 10px;letter-spacing:.5px;border-top:1px solid rgba(255,255,255,.05)">最後維護：2026/12/07　v117</div>
+  <div style="font-size:.54rem;color:rgba(255,255,255,.15);text-align:center;padding:6px 0 10px;letter-spacing:.5px;border-top:1px solid rgba(255,255,255,.05)">最後維護：2026/12/07　v119</div>
 </nav>
 <div class="mob-nav" id="mob-nav"></div>
 <div id="mob-sb-overlay" onclick="toggleMobSidebar()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:900"></div>
@@ -735,6 +735,8 @@ th .hol{background:rgba(255,255,255,.92);}th .hol.off{background:#ef4444;color:#
         </div>
       </div>
     </div>
+    <div id="pg-closing" class="pg" style="display:none"><div id="closing-body"></div></div>
+    <div id="pg-report" class="pg" style="display:none"><div id="report-body"></div></div>
     <div id="pg-finance" class="pg" style="display:none">
       <div class="card">
         <div class="ch">
@@ -1179,7 +1181,7 @@ const db = getFirestore(app);
 let ADMIN_PW = null; // 只從資料庫的 config/admin 讀取，程式碼內不存任何密碼
 let _adminCfgLoaded=false;
 const ADMIN_ID = 'admin';
-let S = { teachers:[], courses:[], recurring:[], spots:[], requests:[], history:[], journals:[], holidays:[], presence:[], messages:[], materials:[], matRequests:[], confirms:[], conflicts:[] };
+let S = { teachers:[], courses:[], recurring:[], spots:[], requests:[], history:[], journals:[], holidays:[], presence:[], messages:[], materials:[], matRequests:[], confirms:[], conflicts:[], closings:[] };
 let cur = null;
 let unsubscribers = [];
 
@@ -1190,11 +1192,23 @@ function setSyncStatus(s) {
 
 const genId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 
+// 文字資料在「寫入」與「讀取」時統一清理：
+// 1. < > " ' \ ` 換成全形字，避免班級名稱、備注等內容被當成網頁語法或程式執行，也不會讓按鈕失效
+// 2. 去掉 undefined 欄位（資料庫不接受，會造成儲存失敗）
+// 密碼與驗證碼不動
+const _NOCLEAN=new Set(['pw','secret']);
+const _CMAP={'<':'＜','>':'＞','"':'＂',"'":'＇','\\':'＼','`':'｀'};
+function cleanData(v,k){
+  if(typeof v==='string')return _NOCLEAN.has(k)?v:v.replace(/[<>"'\\`]/g,c=>_CMAP[c]);
+  if(Array.isArray(v))return v.map(x=>{const y=cleanData(x);return y===undefined?null:y;});
+  if(v&&typeof v==='object'){const o={};for(const key in v){const x=cleanData(v[key],key);if(x!==undefined)o[key]=x;}return o;}
+  return v;
+}
 async function fsAdd(col, data) {
   setSyncStatus('syncing');
   try {
     const id = data.id || genId();
-    await setDoc(doc(db, col, id), {...data, id});
+    await setDoc(doc(db, col, id), cleanData({...data, id}));
     setSyncStatus('ok');
     return id;
   } catch(e) { setSyncStatus('err'); _failAt=Date.now(); toast('儲存失敗，請檢查網路後重試'); console.error('fsAdd',col,e); }
@@ -1202,7 +1216,7 @@ async function fsAdd(col, data) {
 async function fsUpdate(col, id, data) {
   setSyncStatus('syncing');
   try {
-    await updateDoc(doc(db, col, id), data);
+    await updateDoc(doc(db, col, id), cleanData(data));
     setSyncStatus('ok');
   } catch(e) { setSyncStatus('err'); _failAt=Date.now(); toast('更新失敗，請檢查網路後重試'); console.error('fsUpdate',col,id,e); }
 }
@@ -1232,9 +1246,9 @@ onSnapshot(doc(db,'config','quota'), snap=>{
 onSnapshot(doc(db,'config','admin'), snap=>{
   _adminCfgLoaded=true;ADMIN_PW=(snap.exists()&&snap.data().pw)||null;
 });
-['teachers','courses','recurring','spots','requests','history','journals','holidays','presence','messages','materials','matRequests','confirms','conflicts'].forEach(col=>{
+['teachers','courses','recurring','spots','requests','history','journals','holidays','presence','messages','materials','matRequests','confirms','conflicts','closings'].forEach(col=>{
     const unsub=onSnapshot(collection(db,col), snap=>{
-      S[col]=snap.docs.map(d=>({id:d.id,...d.data()}));_loadedCols.add(col);
+      S[col]=snap.docs.map(d=>cleanData({...d.data(),id:d.id}));_loadedCols.add(col);
       if(col==='requests')S.requests.forEach(r=>{if(!Array.isArray(r.sessions))r.sessions=[];if(!r.takers||typeof r.takers!=='object')r.takers={};});
       setSyncStatus('ok'); refreshPage(col);
       if(col==='teachers'){popLoginSel();boot();}
@@ -1328,8 +1342,10 @@ async function doChangePw(){const old=document.getElementById('cpw-old').value,n
   const t=S.teachers.find(x=>x.id===cur.id);if(!t){err.textContent='找不到帳號';return;}if(t.pw!==old){err.textContent='目前密碼錯誤';return;}if(!nw){err.textContent='請輸入新密碼';return;}if(nw!==nw2){err.textContent='兩次新密碼不符';return;}await fsUpdate('teachers',cur.id,{pw:nw});['cpw-old','cpw-new','cpw-new2'].forEach(id=>document.getElementById(id).value='');toast('密碼已更新',true);}
 
 // NAV
-const TITLES={home:'首頁',cal:'行事曆',mycourses:'我的課表',newcourse:'新增課程',schedule:'課表管理',exportsch:'匯出課表',teachers:'師資管理',leave:'提出申請',sub:'代課接課',review:'審核申請',journals:'教師日誌','journals-browse':'全體教師日誌',myfinance:'我的收入',finance:'財務總覽',materials:'講義庫存',history:'歷史紀錄',cpw:'帳號設定'};
+const TITLES={closing:'月結關帳',report:'經營月報',home:'首頁',cal:'行事曆',mycourses:'我的課表',newcourse:'新增課程',schedule:'課表管理',exportsch:'匯出課表',teachers:'師資管理',leave:'提出申請',sub:'代課接課',review:'審核申請',journals:'教師日誌','journals-browse':'全體教師日誌',myfinance:'我的收入',finance:'財務總覽',materials:'講義庫存',history:'歷史紀錄',cpw:'帳號設定'};
 function pageInit(p){
+  if(p==='closing')renderClosing();
+  if(p==='report')renderReport();
   if(p==='home')renderHome();
   if(p==='cpw')backupInfo();
   if(p==='cal'){document.getElementById('hol-btn').style.display=isAdm()?'':'none';renderCal();}
@@ -1386,7 +1402,7 @@ const NAV={
     {k:'course',ico:'📚',t:'課程管理',m:'課程',tabs:[['mycourses','課表瀏覽'],['newcourse','新增課程'],['schedule','常態課總覽'],['exportsch','匯出課表']]},
     {k:'teachers',ico:'👤',t:'師資管理',m:'師資'},
     {k:'journals-browse',ico:'📓',t:'教師日誌'},
-    {k:'finance',ico:'💰',t:'財務總覽'},
+    {k:'finance',ico:'💰',t:'財務・月結',m:'財務',tabs:[['finance','財務總覽'],['closing','月結關帳'],['report','經營月報']]},
     {k:'materials',ico:'📦',t:'講義庫存',badge:'mat'},
     {k:'history',ico:'📜',t:'歷史紀錄'},
     {k:'cpw',ico:'🔐',t:'帳號設定'}
@@ -1448,7 +1464,7 @@ function updatePresence(page){
 
 
 // ══════════ 資料備份（管理員）══════════
-const BACKUP_COLS=['teachers','courses','recurring','spots','requests','history','journals','holidays','messages','materials','matRequests','confirms','conflicts'];
+const BACKUP_COLS=['teachers','courses','recurring','spots','requests','history','journals','holidays','messages','materials','matRequests','confirms','conflicts','closings'];
 const _loadedCols=new Set();
 function backupInfo(){
   const card=document.getElementById('backup-card');
@@ -1639,6 +1655,7 @@ function monthSig(tid,month){
 // empty 該月沒課｜none 尚未確認｜changed 確認後課程有異動｜ok 已確認
 function confirmState(tid,month){
   if(!getMonthCourses(tid,month).length)return 'empty';
+  if(closingOf(month))return 'ok'; // 已關帳：視為定案
   const c=S.confirms.find(x=>x.id===tid+'_'+month);if(!c)return 'none';
   return c.sig===monthSig(tid,month)?'ok':'changed';
 }
@@ -1676,6 +1693,7 @@ function renderExpConfirm(){
   const st=confirmState(cur.id,month),rows=getMonthCourses(cur.id,month).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
   if(st==='empty'){box.innerHTML=`<div class="notice" style="margin:0">${monthName(month)}沒有課程。</div>`;return;}
   const list=`<div style="max-height:200px;overflow:auto;border:1px solid var(--bdr);border-radius:8px;margin:8px 0">${rows.map(r=>`<div class="hm-row" style="padding:6px 10px"><div class="hm-time">${dLabel(r.date)}</div><div class="hm-main">${r.start}–${r.end}　${esc(r.dept+r.branch+' '+r.grade)}</div></div>`).join('')}</div>`;
+  if(closingOf(month)){box.innerHTML=`<div style="font-size:.78rem;color:var(--grn);font-weight:600">🔒 ${monthName(month)}已關帳，段數表數字已定案（共 ${rows.filter(x=>!x.charge).length} 堂）</div>${list}`;return;}
   if(st==='ok'){const c=S.confirms.find(x=>x.id===cur.id+'_'+month);
     box.innerHTML=`<div style="font-size:.78rem;color:var(--grn);font-weight:600">✅ 你已確認 ${monthName(month)} 共 ${rows.filter(x=>!x.charge).length} 堂（${new Date(c.at).toLocaleString('zh-TW')}）</div>`;return;}
   go.disabled=true;
@@ -1716,7 +1734,7 @@ function homeAdmin(){
   h+=hmCard('待審核申請',pend.length?pend.slice(0,6).map(r=>{const s=(r.sessions||[])[0]||{};return `<div class="hm-row" onclick="goP('review')" style="cursor:pointer"><div class="hm-time">${s.date?dLabel(s.date):''}</div><div class="hm-main">${esc(tn(r.tid))}・${{leave:'請假',cancel:'停課',transfer:'轉讓',adjust:'調課'}[r.type]||r.type}<div class="hm-sub">${esc(cLabel(s))}${(r.sessions||[]).length>1?' 等 '+r.sessions.length+' 堂':''}</div></div><span class="badge bp">待審</span></div>`;}).join(''):hmEmpty('沒有待審核的申請'));
   // 月結確認
   const months=[prevMonth(),thisM];
-  h+=hmCard('段數表確認進度',months.map(m=>{const s=confirmSummary(m);return `<div class="hm-row"><div class="hm-time">${parseInt(m.slice(5))} 月</div><div class="hm-main">已確認 ${s.ok.length}／${s.need.length} 位${s.miss.length?`<div class="hm-sub">尚未確認：${s.miss.map(t=>esc(t.name)).join('、')}</div>`:''}</div>${s.need.length&&!s.miss.length?'<span class="badge ba">全部完成</span>':''}</div>`;}).join(''));
+  h+=hmCard('段數表確認進度',months.map(m=>{const s=confirmSummary(m);return `<div class="hm-row"><div class="hm-time">${parseInt(m.slice(5))} 月</div><div class="hm-main">已確認 ${s.ok.length}／${s.need.length} 位${s.miss.length?`<div class="hm-sub">尚未確認：${s.miss.map(t=>esc(t.name)).join('、')}</div>`:''}</div>${closingOf(m)?'<span class="badge ba">🔒 已關帳</span>':s.need.length&&!s.miss.length?'<span class="badge ba">全部完成</span>':''}</div>`;}).join(''),`<button class="btn bg bxs" onclick="goP('closing')">月結關帳</button>`);
   if(low.length)h+=hmCard('講義庫存偏低（'+LOW_STOCK+' 以下）',low.map(m=>`<div class="hm-row" onclick="goP('materials')" style="cursor:pointer"><div class="hm-main">${esc(m.name)}</div><span class="badge ${(+m.qty||0)<=0?'br':'bp'}">剩 ${+m.qty||0}</span></div>`).join(''));
   let last='';try{last=localStorage.getItem('yk_last_backup')||'';}catch(e){}
   const bd=last?Math.floor((Date.now()-new Date(last).getTime())/86400000):null;
@@ -1903,6 +1921,127 @@ async function toggleReqOfficial(id){
 }
 window.openPubDays=openPubDays;window.savePubDay=savePubDay;window.delPubDay=delPubDay;window.updateOfficialUI=updateOfficialUI;window.toggleReqOfficial=toggleReqOfficial;
 
+
+// ══════════ v118：月結關帳、經營月報 ══════════
+// 關帳＝把那個月每位老師的段數表「定案存檔」。之後課程再怎麼改，已關帳月份的數字都不會變；要更正需先解鎖。
+function closingOf(month){return (S.closings||[]).find(c=>c.id===month)||null;}
+function fmtN(n){return (Math.round(n)||0).toLocaleString('en-US');}
+function allTids(){return [ADMIN_ID,...S.teachers.map(t=>t.id)];}
+function monthDates(month){const [y,m]=month.split('-').map(Number),n=new Date(y,m,0).getDate();return Array.from({length:n},(_,i)=>month+'-'+String(i+1).padStart(2,'0'));}
+function rowsSig(rows){return rows.map(r=>[r.date,r.start,r.end,r.dept,r.branch,r.grade,r.fee,r.ds,r.lec,r.charge?1:0].join('|')).sort().join(';');}
+function sumRows(rows){const o={n:0,fee:0,cut:0};rows.forEach(r=>{if(!r.charge)o.n++;o.fee+=r.fee||0;o.cut+=(r.ds||0)+(r.lec||0);});return o;}
+function mShift(month,d){const [y,m]=month.split('-').map(Number),x=new Date(y,m-1+d,1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');}
+function monthPick(id,val,fn){return `<button class="btn bg bsm" onclick="${fn}(mShift(document.getElementById('${id}').value,-1))">‹</button><input type="month" id="${id}" value="${val}" onchange="${fn}(this.value)" style="width:auto;padding:5px 8px;font-size:.8rem"><button class="btn bg bsm" onclick="${fn}(mShift(document.getElementById('${id}').value,1))">›</button>`;}
+// 關帳後與目前課表不一致的老師
+function closingDiff(month){
+  const c=closingOf(month);if(!c)return [];
+  const ds=monthDates(month);
+  return allTids().filter(tid=>rowsSig((c.rows||{})[tid]||[])!==rowsSig(liveMonthRows(tid,ds)));
+}
+let _clMonth=null;
+function renderClosing(month){
+  const el=document.getElementById('closing-body');if(!el||!isAdm())return;
+  if(month)_clMonth=month;if(!_clMonth)_clMonth=prevMonth();
+  const m=_clMonth,c=closingOf(m),diff=closingDiff(m);
+  const list=allTids().map(tid=>{const rows=getMonthCourses(tid,m),s=sumRows(rows);return {tid,rows,s,st:rows.length?(S.confirms.some(x=>x.id===tid+'_'+m)?(c||S.confirms.find(x=>x.id===tid+'_'+m).sig===monthSig(tid,m)?'ok':'changed'):'none'):'empty'};}).filter(o=>o.st!=='empty'||diff.includes(o.tid));
+  const tot=list.reduce((a,o)=>({n:a.n+o.s.n,fee:a.fee+o.s.fee,cut:a.cut+o.s.cut}),{n:0,fee:0,cut:0});
+  const miss=list.filter(o=>o.st==='none'||o.st==='changed'&&!c);
+  const stB={ok:'<span class="badge ba">已確認</span>',none:'<span class="badge bp">未確認</span>',changed:'<span class="badge urg">確認後有異動</span>',empty:'<span class="badge bnv">無課</span>'};
+  let h=`<div class="card"><div class="ch"><div class="ct"><div class="dot"></div>月結關帳</div><div style="display:flex;gap:6px;align-items:center">${monthPick('cl-month',m,'renderClosing')}</div></div><div class="cb">`;
+  h+=c?`<div class="notice" style="border-left-color:var(--grn)">🔒 <strong>${monthName(m)}已關帳</strong>（${new Date(c.at).toLocaleString('zh-TW')}）。這個月的段數表、財務數字已定案，之後修改課程不會影響這些數字。</div>`
+      :`<div class="notice">${monthName(m)}尚未關帳。關帳會把每位老師這個月的段數表定案存檔，之後不論課程怎麼改，這個月的數字都不會變。</div>`;
+  if(c&&diff.length)h+=`<div class="notice" style="border-left-color:var(--red);background:var(--rbg);color:var(--red)">⚠️ 關帳之後，下列老師這個月的課程又被改過：<strong>${diff.map(t=>esc(tn(t))).join('、')}</strong>。已關帳的數字沒有變。如果這些修改應該算進去，請先解鎖、再重新關帳。</div>`;
+  h+=`<div class="hm-tiles" style="margin-top:12px">${hmTile(tot.n,'總堂數','','')}${hmTile(fmtN(tot.fee),'鐘點費合計','','')}${hmTile(fmtN(tot.cut),'抽成合計（派師＋講義）','','')}${hmTile(list.filter(o=>o.st==='ok').length+'／'+list.filter(o=>o.st!=='empty').length,'老師已確認',miss.length&&!c?'warn':'','')}</div>`;
+  h+=`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>師資</th><th style="text-align:right">堂數</th><th style="text-align:right">鐘點費</th><th style="text-align:right">抽成</th><th>老師確認</th>${c?'<th>關帳後</th>':''}</tr></thead><tbody>`
+    +list.map(o=>`<tr><td>${esc(tn(o.tid))}</td><td style="text-align:right">${o.s.n}</td><td style="text-align:right">${fmtN(o.s.fee)}</td><td style="text-align:right">${fmtN(o.s.cut)}</td><td>${stB[o.st]}</td>${c?`<td>${diff.includes(o.tid)?'<span class="badge urg">課程有異動</span>':'<span style="color:var(--light)">—</span>'}</td>`:''}</tr>`).join('')
+    +(list.length?'':`<tr><td colspan="6" style="text-align:center;color:var(--light);padding:18px">這個月沒有課程</td></tr>`)+`</tbody></table></div>`;
+  h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">`
+    +`<button class="btn bg" onclick="openExportFor('${m}')">📊 匯出段數表</button>`
+    +(c?`<button class="btn bdel" onclick="reopenMonth('${m}')">🔓 解鎖（取消關帳）</button>`:`<button class="btn bn" onclick="closeMonth('${m}')" ${list.length?'':'disabled'}>🔒 關帳</button>`)+`</div>`;
+  if(!c&&miss.length)h+=`<div style="font-size:.74rem;color:var(--amb);margin-top:8px">還有 ${miss.length} 位老師沒確認：${miss.map(o=>esc(tn(o.tid))).join('、')}。可以等他們確認，也可以直接關帳。</div>`;
+  h+='</div></div>';
+  const past=[];for(let i=0;i<6;i++)past.push(mShift(new Date().ymd().slice(0,7),-i));
+  h+=hmCard('最近六個月',past.map(x=>{const cc=closingOf(x);return `<div class="hm-row" style="cursor:pointer" onclick="renderClosing('${x}')"><div class="hm-time">${monthName(x)}</div><div class="hm-main">${cc?'<span style="color:var(--muted);font-size:.72rem">'+new Date(cc.at).toLocaleDateString('zh-TW')+' 關帳</span>':''}</div>${cc?'<span class="badge ba">🔒 已關帳</span>':'<span class="badge bp">未關帳</span>'}</div>`;}).join(''));
+  el.innerHTML=h;
+}
+async function closeMonth(m){
+  if(!isAdm()||closingOf(m))return;
+  if(m>=new Date().ymd().slice(0,7)&&!confirm(monthName(m)+'還沒結束，現在關帳的話，之後這個月新增或異動的課都不會算進去。\n\n確定現在就關帳嗎？'))return;
+  const miss=allTids().filter(t=>['none','changed'].includes(confirmState(t,m)));
+  if(!confirm('確定將 '+monthName(m)+' 關帳？'+(miss.length?'\n\n還有 '+miss.length+' 位老師沒確認：'+miss.map(tn).join('、'):'')+'\n\n關帳後這個月的段數表與財務數字就定案，要更正必須先解鎖。'))return;
+  const ds=monthDates(m),rows={};let n=0;
+  allTids().forEach(tid=>{const r=liveMonthRows(tid,ds);if(r.length){rows[tid]=JSON.parse(JSON.stringify(r));n+=r.length;}});
+  await fsAdd('closings',{id:m,month:m,at:new Date().toISOString(),by:cur.id,rows});
+  await logHistory('system','月結關帳：'+m+'（'+n+' 筆）',ADMIN_ID);
+  toast('🔒 '+monthName(m)+'已關帳',true);
+}
+async function reopenMonth(m){
+  if(!isAdm()||!closingOf(m))return;
+  if(!confirm('確定解鎖 '+monthName(m)+'？\n\n解鎖後這個月的數字會改回依目前課表即時計算。更正完記得重新關帳。'))return;
+  await fsDel('closings',m);await logHistory('system','解鎖月結：'+m,ADMIN_ID);toast('🔓 已解鎖 '+monthName(m),true);
+}
+
+// ── 經營月報 ──
+let _rpMonth=null,_rpData=null;
+function reportData(m){
+  const today=new Date().ymd(),ds=monthDates(m),pm=mShift(m,-1);
+  const inM=d=>d&&d.slice(0,7)===m;
+  const T=allTids().map(tid=>{
+    const rows=getMonthCourses(tid,m),s=sumRows(rows),ps=sumRows(getMonthCourses(tid,pm));
+    const o={tid,name:tn(tid),n:s.n,fee:s.fee,cut:s.cut,prev:ps.n,leave:0,leaveCharge:0,leaveFree:0,official:0,cancel:0,adjust:0,subTaken:0,jDone:0,jNeed:0};
+    S.requests.filter(r=>r.tid===tid&&r.status==='approved').forEach(r=>(r.sessions||[]).forEach(x=>{if(!inM(x.date))return;
+      if(r.official)o.official++;
+      if(r.type==='leave'){o.leave++;if(r.official){}else if(r.useFree)o.leaveFree++;else o.leaveCharge++;}
+      else if(r.type==='cancel')o.cancel++;else if(r.type==='adjust')o.adjust++;}));
+    o.subTaken=S.spots.filter(x=>x.tid===tid&&x.isSub&&inM(x.date)).length;
+    ds.filter(d=>d<=today).forEach(d=>liveInstances(d,[tid]).forEach(x=>{if(sessState(tid,d,x.start).st==='ok')return;o.jNeed++;if(S.journals.some(j=>j.key===`${x.src}_${x.id||''}_${d}_${x.start}`))o.jDone++;}));
+    return o;
+  }).filter(o=>o.n||o.prev||o.leave||o.cancel||o.adjust||o.subTaken||o.cut);
+  const D={};
+  allTids().forEach(tid=>{[[m,'cur'],[pm,'prev']].forEach(([mm,k])=>getMonthCourses(tid,mm).forEach(r=>{const key=r.dept||'（未填）';const d=D[key]=D[key]||{dept:key,n:0,fee:0,cut:0,prev:0};if(k==='prev'){if(!r.charge)d.prev++;}else{if(!r.charge)d.n++;d.fee+=r.fee||0;d.cut+=(r.ds||0)+(r.lec||0);}}));});
+  const depts=Object.values(D).sort((a,b)=>b.cut-a.cut||b.n-a.n);
+  // 代課：這個月核准的請假堂次，有人接／沒人接
+  let subNeed=0,subDone=0;const gaps=[];
+  S.requests.filter(r=>r.status==='approved'&&r.type==='leave').forEach(r=>(r.sessions||[]).forEach((x,i)=>{if(!inM(x.date))return;subNeed++;if((r.takers||{})[i])subDone++;else if(x.date<today)gaps.push({d:x.date,l:cLabel(x),t:tn(r.tid)});}));
+  const tot=T.reduce((a,o)=>({n:a.n+o.n,fee:a.fee+o.fee,cut:a.cut+o.cut,prev:a.prev+o.prev,leave:a.leave+o.leave}),{n:0,fee:0,cut:0,prev:0,leave:0});
+  const alerts=[];
+  T.filter(o=>o.leave>=3).forEach(o=>alerts.push(`${o.name} 這個月請假 ${o.leave} 堂${o.official?'（其中公務 '+o.official+'）':''}`));
+  if(gaps.length)alerts.push(`有 ${gaps.length} 堂請假的課到上課日都沒人代：`+gaps.slice(0,4).map(g=>g.d.slice(5)+' '+g.l).join('、')+(gaps.length>4?' 等':''));
+  depts.filter(d=>d.prev>=4&&d.n<=d.prev*0.7).forEach(d=>alerts.push(`${d.dept} 的堂數比上個月少很多（${d.prev} → ${d.n}）`));
+  T.filter(o=>o.prev>=4&&o.n<=o.prev*0.6).forEach(o=>alerts.push(`${o.name} 的堂數比上個月少很多（${o.prev} → ${o.n}）`));
+  if(!closingOf(m)&&m<today.slice(0,7)){const s=confirmSummary(m);if(s.miss.length)alerts.push(`段數表還有 ${s.miss.length} 位老師沒確認：`+s.miss.map(t=>t.name).join('、'));alerts.push('這個月還沒關帳');}
+  return {m,pm,T,depts,tot,subNeed,subDone,alerts};
+}
+function delta(n,p){if(!p&&!n)return '';const d=n-p;return d===0?'<span style="color:var(--light)">—</span>':`<span style="color:${d>0?'var(--grn)':'var(--red)'}">${d>0?'▲':'▼'} ${Math.abs(d)}</span>`;}
+function renderReport(month){
+  const el=document.getElementById('report-body');if(!el||!isAdm())return;
+  if(month)_rpMonth=month;if(!_rpMonth)_rpMonth=new Date().ymd().slice(0,7);
+  const R=_rpData=reportData(_rpMonth),m=R.m;
+  const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+  let h=`<div class="card"><div class="ch"><div class="ct"><div class="dot"></div>經營月報</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${monthPick('rp-month',m,'renderReport')}<button class="btn bg bsm" onclick="exportReport()">匯出 Excel</button></div></div><div class="cb">`;
+  h+=`<div style="font-size:.74rem;color:var(--muted);margin-bottom:10px">${monthName(m)}${closingOf(m)?'　🔒 已關帳（數字已定案）':'　尚未關帳（數字會隨課表變動）'}　｜　比較對象：${monthName(R.pm)}</div>`;
+  h+=`<div class="hm-tiles">${hmTile(R.tot.n,'總堂數　'+delta(R.tot.n,R.tot.prev),'','')}${hmTile(fmtN(R.tot.fee),'老師鐘點費合計','','')}${hmTile(fmtN(R.tot.cut),'抽成收入（派師＋講義）','','')}${hmTile(pct(R.tot.cut,R.tot.cut+R.tot.fee),'平均抽成比例','','')}${hmTile(R.tot.leave,'請假堂數','','')}${hmTile(R.subNeed?R.subDone+'／'+R.subNeed:'—','代課有人接',R.subNeed&&R.subDone<R.subNeed?'warn':'','')}</div>`;
+  h+=`<div style="font-size:.8rem;font-weight:600;color:var(--navy);margin:6px 0 6px">需要留意</div>`+(R.alerts.length?`<div style="border:1px solid var(--abr);background:var(--abg);border-radius:9px;padding:8px 14px;font-size:.78rem;line-height:1.9;color:var(--txt)">${R.alerts.map(a=>'・'+esc(a)).join('<br>')}</div>`:`<div class="hm-empty" style="border:1px solid var(--bdr);border-radius:9px">這個月沒有需要特別留意的狀況</div>`);
+  h+=`<div style="font-size:.8rem;font-weight:600;color:var(--navy);margin:16px 0 6px">各老師</div><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>師資</th><th style="text-align:right">堂數</th><th>較上月</th><th style="text-align:right">鐘點費</th><th style="text-align:right">抽成</th><th style="text-align:right">抽成%</th><th style="text-align:right">請假</th><th style="text-align:right">公務</th><th style="text-align:right">停課</th><th style="text-align:right">調課</th><th style="text-align:right">代別人的課</th><th style="text-align:right">日誌</th></tr></thead><tbody>`
+    +R.T.map(o=>`<tr><td>${esc(o.name)}</td><td style="text-align:right">${o.n}</td><td>${delta(o.n,o.prev)}</td><td style="text-align:right">${fmtN(o.fee)}</td><td style="text-align:right">${fmtN(o.cut)}</td><td style="text-align:right">${pct(o.cut,o.cut+o.fee)}</td><td style="text-align:right">${o.leave||''}${o.leaveCharge?`<span style="color:var(--muted);font-size:.66rem">（抽成 ${o.leaveCharge}）</span>`:''}</td><td style="text-align:right">${o.official||''}</td><td style="text-align:right">${o.cancel||''}</td><td style="text-align:right">${o.adjust||''}</td><td style="text-align:right">${o.subTaken||''}</td><td style="text-align:right">${o.jNeed?o.jDone+'／'+o.jNeed:'—'}</td></tr>`).join('')
+    +(R.T.length?'':`<tr><td colspan="12" style="text-align:center;color:var(--light);padding:18px">這個月沒有資料</td></tr>`)+`</tbody></table></div>`;
+  h+=`<div style="font-size:.8rem;font-weight:600;color:var(--navy);margin:16px 0 6px">各班部</div><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>班部</th><th style="text-align:right">堂數</th><th>較上月</th><th style="text-align:right">鐘點費</th><th style="text-align:right">抽成收入</th><th style="text-align:right">佔總抽成</th></tr></thead><tbody>`
+    +R.depts.map(d=>`<tr><td>${esc(d.dept)}</td><td style="text-align:right">${d.n}</td><td>${delta(d.n,d.prev)}</td><td style="text-align:right">${fmtN(d.fee)}</td><td style="text-align:right">${fmtN(d.cut)}</td><td style="text-align:right">${pct(d.cut,R.tot.cut)}</td></tr>`).join('')
+    +(R.depts.length?'':`<tr><td colspan="6" style="text-align:center;color:var(--light);padding:18px">這個月沒有資料</td></tr>`)+`</tbody></table></div>`;
+  h+=`<div style="font-size:.7rem;color:var(--muted);margin-top:12px;line-height:1.7">堂數不含「請假抽成」列；抽成＝派師費＋講義費（含請假抽成）。日誌＝已填／到今天為止應填。代課有人接＝這個月已核准的請假堂次中，有安排代課老師的數量。</div></div></div>`;
+  el.innerHTML=h;
+}
+function exportReport(){
+  const R=_rpData;if(!R)return;
+  if(typeof XLSX==='undefined'){toast('匯出元件尚未載入，請稍後再試');return;}
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['師資','堂數','上月堂數','鐘點費','抽成','請假','其中抽成','其中免抽','公務','停課','調課','代別人的課','日誌已填','日誌應填'],...R.T.map(o=>[o.name,o.n,o.prev,o.fee,o.cut,o.leave,o.leaveCharge,o.leaveFree,o.official,o.cancel,o.adjust,o.subTaken,o.jDone,o.jNeed])]),'各老師');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['班部','堂數','上月堂數','鐘點費','抽成收入'],...R.depts.map(d=>[d.dept,d.n,d.prev,d.fee,d.cut])]),'各班部');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['需要留意'],...R.alerts.map(a=>[a])]),'留意事項');
+  XLSX.writeFile(wb,'經營月報_'+R.m+'.xlsx');
+}
+window.renderClosing=renderClosing;window.closeMonth=closeMonth;window.reopenMonth=reopenMonth;window.renderReport=renderReport;window.exportReport=exportReport;window.mShift=mShift;
+
 // ── 防連點：儲存／送出類的按鈕 0.8 秒內只算一次 ──
 document.addEventListener('click',e=>{
   const b=e.target.closest?e.target.closest('button[onclick]'):null;if(!b)return;
@@ -1915,6 +2054,8 @@ document.addEventListener('click',e=>{
 let _refTimer=null,_refCols=new Set();
 function refreshPage(col){_refCols.add(col||'*');clearTimeout(_refTimer);_refTimer=setTimeout(doRefresh,60);}
 const PAGE_REFRESH={
+  closing:()=>renderClosing(),
+  report:()=>renderReport(),
   home:()=>renderHome(),
   cal:()=>renderCal(),
   mycourses:()=>renderMyCourses(),
@@ -2127,9 +2268,6 @@ async function savePerm(){
 
 // SCHEDULE
 const PERIODS=[];for(let h=8;h<=21;h++){const s=String(h).padStart(2,'0')+':00';const e=String(h+1).padStart(2,'0')+':00';PERIODS.push({l:s,s,e});}
-const WDS=['一','二','三','四','五','六','日'];
-const wkMon=ds=>{const d=ds?new Date(ds):new Date(),dy=d.getDay(),df=dy===0?-6:1-dy,m=new Date(d);m.setDate(d.getDate()+df);return m;};
-const wkDate=(mon,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d.ymd();};
 function schTab(el,tab){
   document.querySelectorAll('#pg-schedule .tab').forEach(x=>x.classList.remove('on'));el.classList.add('on');
   ['rec','all'].forEach(t=>{const p=document.getElementById('sch-'+t+'-panel');if(p)p.style.display=t===tab?'block':'none';});
@@ -2581,7 +2719,6 @@ async function deleteRequest(id){
 const MZ=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
 const DZ=['日','一','二','三','四','五','六'];
 const SLOTS=[];for(let h=8;h<=22;h++)SLOTS.push(String(h).padStart(2,'0')+':00');
-const SECTIONS=[{label:'上午',from:'08:00',to:'12:59'},{label:'中午',from:'13:00',to:'13:59'},{label:'下午',from:'14:00',to:'22:00'}];
 let calY,calM,calView='month',calWOff=0,calDay=new Date().ymd();
 function initCal(){const n=new Date();calY=n.getFullYear();calM=n.getMonth();}
 function calStep(d){
@@ -2673,7 +2810,6 @@ function renderWeek(){
     ' – '+dates[6].toLocaleDateString('zh-TW',{month:'short',day:'numeric'});
 
   const ROW_H=52, START_H=8, END_H=22;
-  const TOTAL_ROWS = END_H - START_H + 1;
 
   // Build header
   let h=`<div style="overflow-x:auto">
@@ -3134,7 +3270,6 @@ async function removeEventTaker(){
 }
 
 // CANCEL RECURRING
-let cancelRecId=null;
 
 // QUICK ADD
 let _qaDs='',_qaSlot='';
@@ -3649,9 +3784,19 @@ function getMonthCourses(tid, month, fromDate, toDate){
       return y+'-'+String(m).padStart(2,'0')+'-'+String(i+1).padStart(2,'0');
     });
   }
+  // 已關帳的月份用定案資料，其餘即時計算
+  const byM={};dates.forEach(ds=>{(byM[ds.slice(0,7)]=byM[ds.slice(0,7)]||[]).push(ds);});
+  let out=[];
+  Object.keys(byM).sort().forEach(mm=>{
+    const c=closingOf(mm);
+    if(c){const set=new Set(byM[mm]);((c.rows||{})[tid]||[]).forEach(r=>{if(set.has(r.date))out.push({...r});});}
+    else out=out.concat(liveMonthRows(tid,byM[mm]));
+  });
+  return out;
+}
+function liveMonthRows(tid,dates){
   const rows=[];
   dates.forEach(ds=>{
-    const wd=parseLocalDate(ds).getDay();
     const _push=(x,src)=>{
       const st=sessStatus(tid,ds,x.start);
       if(st==='cancel'||st==='free')return;
