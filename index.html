@@ -110,6 +110,16 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
 #toast{position:fixed;bottom:18px;right:18px;background:var(--navy);color:#fff;padding:8px 14px;border-radius:var(--r);font-size:.78rem;z-index:9999;transform:translateY(5px);opacity:0;transition:all .2s;pointer-events:none;max-width:240px;box-shadow:var(--sh2);}
 #toast.show{transform:none;opacity:1;}#toast.ok{background:var(--grn);}
 
+/* ── 調課：新時間欄位只在選「調課」時出現 ── */
+.adj-row{display:none;margin-top:8px;padding:9px 12px;border:1.5px dashed var(--blue2);border-radius:9px;background:var(--bg2);}
+#pg-leave.adj .adj-row{display:block;}
+
+/* ── 假日標示 ── */
+.hol{display:inline-block;max-width:100%;margin-left:4px;padding:0 5px;border-radius:8px;background:var(--rbg);color:var(--red);font-size:.6rem;font-weight:600;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;}
+.hol.off{background:var(--red);color:#fff;}
+.mdt.holi{color:var(--red);font-weight:700;}
+th .hol{background:rgba(255,255,255,.92);}th .hol.off{background:#ef4444;color:#fff;}
+
 /* ── 首頁 ── */
 .hm-hello{font-size:1rem;font-weight:600;color:var(--navy);margin-bottom:12px;}
 .hm-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px;}
@@ -190,6 +200,7 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
   .mgrid .chip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .mc{padding:2px;min-height:44px;}
   .mdt{font-size:.65rem;}
+  .hol{font-size:.5rem;padding:0 3px;margin-left:2px;}
   .chip{font-size:.52rem;padding:1px 3px;}
   #cal-body table tr > *:first-child{min-width:58px;white-space:nowrap;}
   /* 彈出視窗 */
@@ -299,7 +310,7 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
     <div class="sb-ftxt"><span class="sync-dot" id="sync-dot"></span>易學國文</div>
     <button class="logout-btn" onclick="doLogout()">登出</button>
   </div>
-  <div style="font-size:.54rem;color:rgba(255,255,255,.15);text-align:center;padding:6px 0 10px;letter-spacing:.5px;border-top:1px solid rgba(255,255,255,.05)">最後維護：2026/12/04　v115</div>
+  <div style="font-size:.54rem;color:rgba(255,255,255,.15);text-align:center;padding:6px 0 10px;letter-spacing:.5px;border-top:1px solid rgba(255,255,255,.05)">最後維護：2026/12/07　v117</div>
 </nav>
 <div class="mob-nav" id="mob-nav"></div>
 <div id="mob-sb-overlay" onclick="toggleMobSidebar()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:900"></div>
@@ -320,6 +331,7 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
             <div class="cal-lbl" id="cal-lbl"></div>
             <button class="btn bg bsm" onclick="calStep(1)">&#8250;</button>
             <button class="btn bg bsm" onclick="calToday()">今天</button>
+            <button class="btn bg bsm" id="hol-btn" style="display:none" onclick="openPubDays()">🎌 假日設定</button>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <div class="leg">
@@ -556,17 +568,22 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
       </div>
       <!-- 申請面板 -->
       <div id="lv-apply-panel">
-        <div class="notice">填寫請假／停課申請，送出後由易學國文審核。</div>
+        <div class="notice">填寫請假／停課／調課申請，送出後由易學國文審核。</div>
         <div class="card"><div class="ch"><div class="ct"><div class="dot"></div>申請單</div></div><div class="cb">
           <div class="gr g2"><div class="fg" id="lv-t-row"><label>師資</label><select id="lv-t" onchange="loadLeaveMonthCourses();updateFreeHint()"></select></div><div class="fg"><label>申請類型</label><select id="lv-type" onchange="updateFreeHint()">
-            <option value="cancel">停課（此堂課取消，不需代課）</option>
+            <option value="cancel">停課（這堂取消，不需代課）</option>
             <option value="leave">請假（需要安排代課）</option>
+            <option value="adjust">調課（改到別的時間，仍由自己上）</option>
           </select></div></div>
           <div id="lv-free-row" style="display:none;margin-bottom:10px;padding:9px 12px;border:1.5px solid var(--bdr);border-radius:9px;background:var(--bg2)">
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.82rem"><input type="checkbox" id="lv-free"> 使用免抽成額度</label>
             <div id="lv-free-hint" style="font-size:.72rem;color:var(--muted);margin-top:3px"></div>
           </div>
-          <div class="fg" style="margin-bottom:10px"><label>備注（選填）</label><input type="text" id="lv-note" placeholder="說明"></div>
+          <div style="margin-bottom:10px;padding:9px 12px;border:1.5px solid var(--bdr);border-radius:9px;background:var(--bg2)">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.82rem"><input type="checkbox" id="lv-official" onchange="updateOfficialUI()"> 這是公務行程</label>
+            <div style="font-size:.72rem;color:var(--muted);margin-top:3px">因補習班公務（例如研習、支援其他班、招生活動）而無法上課。經管理員確認後，不扣免抽成額度，也不抽成。請在備注寫明事由。</div>
+          </div>
+          <div class="fg" style="margin-bottom:10px"><label>備注（選填；公務行程請填事由）</label><input type="text" id="lv-note" placeholder="說明"></div>
           <hr>
           <div class="fg" style="margin-bottom:10px">
             <label>選月份快速帶入課程</label>
@@ -971,6 +988,25 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
 <div class="fg"><label>篩選班系（選填，留空則匯出全部）</label><input type="text" id="exp-branch" placeholder="例：文城、自強、北聯…"></div>
 <div id="exp-confirm" style="margin-top:10px"></div></div><div class="mf"><button class="btn bg" onclick="closeOv('ov-export')">取消</button><button class="btn bn" id="exp-go" onclick="doExport()">匯出 Excel</button></div></div></div>
 
+<div class="ov" id="ov-pubdays"><div class="modal" style="max-width:560px">
+  <div class="mh"><div class="mht">🎌 假日設定</div><button class="mcls" onclick="closeOv('ov-pubdays')">✕</button></div>
+  <div class="mb">
+    <div class="gr g3">
+      <div class="fg"><label>名稱</label><input type="text" id="pd-name" placeholder="例：春節休假、段考週"></div>
+      <div class="fg"><label>開始日</label><input type="date" id="pd-from"></div>
+      <div class="fg"><label>結束日（單日可不填）</label><input type="date" id="pd-to"></div>
+    </div>
+    <label class="ckr" style="margin:6px 0 10px"><input type="checkbox" id="pd-closed"> 這幾天全體停課（課程不會出現在課表、行事曆和段數表）</label>
+    <button class="btn bn" onclick="savePubDay()">新增</button>
+    <div style="font-size:.76rem;font-weight:600;color:var(--navy);margin:16px 0 6px">已設定的假日</div>
+    <div id="pd-list" style="border:1px solid var(--bdr);border-radius:8px;max-height:180px;overflow:auto"></div>
+    <div style="font-size:.76rem;font-weight:600;color:var(--navy);margin:16px 0 6px">內建的國定假日（只做標示，不會自動停課）</div>
+    <div id="pd-nat" style="border:1px solid var(--bdr);border-radius:8px;max-height:180px;overflow:auto"></div>
+    <div class="notice" style="margin:10px 0 0">國定假日當天如果補習班也不上課，請在上面新增一筆同日期的假日並勾選「全體停課」。</div>
+  </div>
+  <div class="mf"><button class="btn bg" onclick="closeOv('ov-pubdays')">關閉</button></div>
+</div></div>
+
 <div class="ov" id="ov-conflict"><div class="modal" style="max-width:460px">
   <div class="mh"><div class="mht">⚠️ 時段衝堂</div><button class="mcls" onclick="conflictAnswer(false)">✕</button></div>
   <div class="mb">
@@ -1296,7 +1332,7 @@ const TITLES={home:'首頁',cal:'行事曆',mycourses:'我的課表',newcourse:'
 function pageInit(p){
   if(p==='home')renderHome();
   if(p==='cpw')backupInfo();
-  if(p==='cal')renderCal();
+  if(p==='cal'){document.getElementById('hol-btn').style.display=isAdm()?'':'none';renderCal();}
   if(p==='mycourses'){const mcTsel=document.getElementById('mc-t-sel');if(mcTsel){if(isAdm()){mcTsel.style.display='inline-block';mcTsel.innerHTML='<option value="">— 全部師資 —</option><option value="'+ADMIN_ID+'">易學國文</option>'+S.teachers.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');}else mcTsel.style.display='none';}renderMyCourses();}
   if(p==='newcourse'){ncTidFill();renderRecList();renderSpotList();populateCopyFrom();}
   if(p==='schedule'){schTab(document.querySelector('#pg-schedule .tab'),'rec');}
@@ -1666,7 +1702,7 @@ function homeAdmin(){
   const matPend=S.matRequests.filter(r=>r.status==='pending');
   const cfs=scanConflicts(null,30).filter(c=>!c.seenAt);
   const low=S.materials.filter(m=>(parseFloat(m.qty)||0)<=LOW_STOCK);
-  let h=`<div class="hm-hello">${dLabel(today).replace('今天','')}　今日待辦</div><div class="hm-tiles">`
+  let h=`<div class="hm-hello">${dLabel(today).replace('今天','')}　今日待辦${holLabel(today)}</div><div class="hm-tiles">`
     +hmTile(todayList.length,'今天的課',"","goP('cal')")
     +hmTile(pend.length,'待審核申請',pend.length?'warn':'',"goP('review')")
     +hmTile(subs.length,'代課還沒人接'+(urgent.length?'（'+urgent.length+' 堂很急）':''),urgent.length?'alert':subs.length?'warn':'',"goP('sub')")
@@ -1702,7 +1738,7 @@ function homeTeacher(){
   // 上個月：未確認就提醒；本月：月底前 3 天才開始提醒
   const _dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
   const months=[prevMonth()].concat(now.getDate()>=_dim-2?[today.slice(0,7)]:[]).map(m=>({m,st:confirmState(tid,m)}));
-  let h=`<div class="hm-hello">${esc(cur.name)} 老師，${now.getHours()<12?'早安':now.getHours()<18?'午安':'晚安'}</div><div class="hm-tiles">`
+  let h=`<div class="hm-hello">${esc(cur.name)} 老師，${now.getHours()<12?'早安':now.getHours()<18?'午安':'晚安'}${holLabel(today)}</div><div class="hm-tiles">`
     +hmTile(todayN,'今天的課','',"goP('cal')")
     +hmTile(week.length,'未來 7 天的課','',"goP('mycourses')")
     +hmTile(todo.length,'待寫日誌',todo.length?'warn':'',"goP('journals')")
@@ -1710,7 +1746,7 @@ function homeTeacher(){
     +hmTile(left,'免抽成請假剩餘','',"goP('leave')")
     +'</div><div class="hm-grid"><div>';
   let body='',lastDs='';
-  week.forEach(({ds,x,st})=>{if(ds!==lastDs){body+=`<div class="hm-day">${dLabel(ds)}</div>`;lastDs=ds;}
+  week.forEach(({ds,x,st})=>{if(ds!==lastDs){body+=`<div class="hm-day">${dLabel(ds)}${holLabel(ds)}</div>`;lastDs=ds;}
     body+=`<div class="hm-row" onclick="showDay('${ds}')" style="cursor:pointer"><div class="hm-time">${x.start}–${x.end}</div><div class="hm-main">${esc(cLabel(x))}${x.isSub?'<div class="hm-sub">代課</div>':''}</div>${st==='ok'?'<span class="badge ba">已請假・待代課</span>':st==='pend'?'<span class="badge bp">請假審核中</span>':''}</div>`;});
   h+=hmCard('接下來 7 天的課',body||hmEmpty('未來 7 天沒有課'),`<button class="btn bg bxs" onclick="goP('mycourses')">完整課表</button>`);
   h+='</div><div>';
@@ -1801,6 +1837,72 @@ window.conflictAnswer=conflictAnswer;window.ackConflict=ackConflict;window.seenC
 window.confirmMonth=confirmMonth;window.renderExpConfirm=renderExpConfirm;window.openExportFor=openExportFor;
 window.openIcs=openIcs;window.doIcs=doIcs;window.openSemCopy=openSemCopy;window.renderSemCopy=renderSemCopy;window.semCopyCount=semCopyCount;window.semCopyAll=semCopyAll;window.doSemCopy=doSemCopy;window.renderSub=renderSub;
 
+
+// ══════════ v116：國定假日／自訂假日、公務行程 ══════════
+// 國定假日（依行政院人事行政總處公告的辦公日曆表；之後年度需再補）。只做標示，不會自動停課。
+const PUB_HOLIDAYS={
+  '2026-12-25':'行憲紀念日',
+  '2027-01-01':'元旦',
+  '2027-02-04':'小年夜','2027-02-05':'除夕','2027-02-06':'春節初一','2027-02-07':'春節初二','2027-02-08':'春節初三','2027-02-09':'春節補假','2027-02-10':'春節補假',
+  '2027-02-28':'和平紀念日','2027-03-01':'228 補假',
+  '2027-04-04':'兒童節','2027-04-05':'清明節','2027-04-06':'兒童節補假',
+  '2027-04-30':'勞動節補假','2027-05-01':'勞動節',
+  '2027-06-09':'端午節','2027-09-15':'中秋節','2027-09-28':'教師節',
+  '2027-10-10':'國慶日','2027-10-11':'國慶日補假','2027-10-25':'光復節',
+  '2027-12-24':'行憲紀念日補假','2027-12-25':'行憲紀念日'
+};
+// 某一天的假日資訊：自訂（管理員設定）優先，其次國定假日。closed＝全體停課
+function holTag(ds){
+  const c=(S.holidays||[]).filter(h=>h.scope==='all'&&!h.recId&&ds>=h.from&&ds<=(h.to||h.from));
+  if(c.length){const off=c.find(h=>!h.mark)||null,h=off||c[0];return {name:h.name||(off?'停課':'假日'),closed:!!off};}
+  return PUB_HOLIDAYS[ds]?{name:PUB_HOLIDAYS[ds],closed:false}:null;
+}
+function holLabel(ds){const t=holTag(ds);return t?`<span class="hol${t.closed?' off':''}" title="${esc(t.name)}${t.closed?'（全體停課）':''}">${esc(t.name)}${t.closed?'・停課':''}</span>`:'';}
+function holText(ds){const t=holTag(ds);return t?'　'+t.name+(t.closed?'（全體停課）':''):'';}
+function openPubDays(){
+  if(!isAdm())return;
+  ['pd-name','pd-from','pd-to'].forEach(i=>document.getElementById(i).value='');document.getElementById('pd-closed').checked=false;
+  renderPubDays();openOv('ov-pubdays');
+}
+function renderPubDays(){
+  const today=new Date().ymd();
+  const mine=(S.holidays||[]).filter(h=>h.scope==='all'&&!h.recId).sort((a,b)=>a.from.localeCompare(b.from));
+  document.getElementById('pd-list').innerHTML=mine.length?mine.map(h=>`<div class="hm-row"><div class="hm-time" style="min-width:150px">${h.from}${h.to&&h.to!==h.from?' ～ '+h.to:''}</div><div class="hm-main">${esc(h.name||'（未命名）')}</div>${h.mark?'<span class="badge bp">只標示</span>':'<span class="badge urg">全體停課</span>'}<button class="btn bdel bxs" onclick="delPubDay('${h.id}')">刪除</button></div>`).join(''):hmEmpty('還沒有自訂假日');
+  const nat=Object.keys(PUB_HOLIDAYS).filter(d=>d>=today).sort();
+  document.getElementById('pd-nat').innerHTML=nat.length?nat.map(d=>`<div class="hm-row" style="padding:6px 14px"><div class="hm-time">${dLabel(d)}</div><div class="hm-main">${PUB_HOLIDAYS[d]}</div><span style="font-size:.68rem;color:var(--muted)">${d.slice(0,4)}</span></div>`).join(''):hmEmpty('內建的國定假日已經用完，請自行新增或通知更新');
+}
+async function savePubDay(){
+  const $=i=>document.getElementById(i),name=$('pd-name').value.trim(),from=$('pd-from').value,to=$('pd-to').value||from,closed=$('pd-closed').checked;
+  if(!name||!from){toast('請填寫名稱和日期');return;}
+  if(to<from){toast('結束日期不能早於開始日期');return;}
+  if(closed){
+    const n=dateRange(from,to).reduce((a,ds)=>a+liveInstances(ds).length,0);
+    if(n&&!confirm('這段期間有 '+n+' 堂課，設為「全體停課」後這些課不會出現在課表、行事曆和段數表上。\n\n確定嗎？'))return;
+  }
+  await fsAdd('holidays',{scope:'all',name,from,to,mark:!closed,at:new Date().toISOString()});
+  await logHistory('course','新增假日：'+name+'（'+from+(to!==from?'～'+to:'')+'）'+(closed?'・全體停課':''),ADMIN_ID);
+  ['pd-name','pd-from','pd-to'].forEach(i=>$(i).value='');$('pd-closed').checked=false;
+  toast('✅ 已新增',true);
+}
+async function delPubDay(id){
+  const h=(S.holidays||[]).find(x=>x.id===id);if(!h||!confirm('確定刪除「'+(h.name||'假日')+'」？'+(h.mark?'':'\n刪除後這幾天的課會恢復顯示。')))return;
+  await fsDel('holidays',id);toast('已刪除',true);
+}
+// ── 公務行程：不扣免抽成額度、也不抽成 ──
+function officialToggleHtml(r){return `<label style="display:flex;align-items:center;gap:5px;font-size:.74rem;cursor:pointer"><input type="checkbox" id="rvoff-${r.id}" ${r.official?'checked':''} onchange="const f=document.getElementById('rvfree-${r.id}');if(f){f.disabled=this.checked;if(this.checked)f.checked=false;}"> 公務行程<span style="color:var(--muted)">（不抽成、不扣額度）</span></label>`;}
+function updateOfficialUI(){
+  const off=document.getElementById('lv-official'),free=document.getElementById('lv-free');if(!off||!free)return;
+  free.disabled=off.checked;if(off.checked)free.checked=false;
+  free.closest('label').style.opacity=off.checked?.45:1;
+}
+async function toggleReqOfficial(id){
+  const r=S.requests.find(x=>x.id===id);if(!r||!isAdm())return;
+  await fsUpdate('requests',id,r.official?{official:false}:{official:true,useFree:false});
+  await logHistory('request','請假改為'+(r.official?'一般（非公務）':'公務行程')+'：'+tn(r.tid),ADMIN_ID);
+  toast(r.official?'已改為一般請假':'已改為公務行程（不抽成、不扣額度）',true);
+}
+window.openPubDays=openPubDays;window.savePubDay=savePubDay;window.delPubDay=delPubDay;window.updateOfficialUI=updateOfficialUI;window.toggleReqOfficial=toggleReqOfficial;
+
 // ── 防連點：儲存／送出類的按鈕 0.8 秒內只算一次 ──
 document.addEventListener('click',e=>{
   const b=e.target.closest?e.target.closest('button[onclick]'):null;if(!b)return;
@@ -1837,6 +1939,7 @@ function doRefresh(){
   if(all||cols.has('teachers')){fillSel();buildNav();}
   const fn=PAGE_REFRESH[curPage];if(fn)fn();
   if(document.getElementById('ov-export').classList.contains('open'))renderExpConfirm();
+  if(document.getElementById('ov-pubdays').classList.contains('open'))renderPubDays();
   updateBadges();
 }
 
@@ -2209,9 +2312,9 @@ function renderMyCourses(){
   if(!rows.length){el.innerHTML='<div class="empty"><div class="ei">📖</div>此月無課程</div>';return;}
   el.innerHTML='<table class="tbl"><thead><tr><th>日期</th><th>時間</th><th>班部+分校</th><th>年段</th>'+(showAll?'<th>師資</th>':'')+'<th>類型</th><th>狀態</th><th style="width:70px"></th></tr></thead><tbody>'+rows.map(c=>{
     const st=(c._st||{}).st;
-    let b=c.isSub?'<span class="badge btk">代課</span>':'<span class="badge bnv">正常</span>';
+    let b=c.isSub?'<span class="badge btk">代課</span>':c.isAdj?'<span class="badge bblue">調課後</span>':'<span class="badge bnv">正常</span>';
     if(st==='pend')b='<span class="badge bp">請假審核中</span>';
-    else if(st==='cancelPend')b='<span class="badge bp">停課審核中</span>';
+    else if(st==='cancelPend')b='<span class="badge bp">'+((c._st||{}).req&&c._st.req.type==='adjust'?'調課':'停課')+'審核中</span>';
     else if(st==='ok')b='<span class="badge ba">核准待代課</span>';
     const srcB={admin:'bnv',spot:'bblue',rec:'brec'}[c.src]||'bnv',srcL={admin:'管理',spot:'點狀',rec:'常態'}[c.src]||'';
     // Action buttons: view detail + journal + edit
@@ -2255,7 +2358,7 @@ function renderMyCal(el,tid){
     document.getElementById('mc-cal-lbl').textContent=dates[0].slice(5).replace('-','/')+'–'+dates[6].slice(5).replace('-','/');
     const DZ2=['日','一','二','三','四','五','六'];
     let h='<table class="tbl" style="table-layout:fixed"><thead><tr>';
-    dates.forEach(ds=>{const d=new Date(ds);h+=`<th style="text-align:center;font-size:.72rem">${DZ2[d.getDay()]}<br>${ds.slice(8)}日</th>`;});
+    dates.forEach(ds=>{const d=new Date(ds);h+=`<th style="text-align:center;font-size:.72rem">${DZ2[d.getDay()]}<br>${ds.slice(8)}日${holLabel(ds)?'<br>'+holLabel(ds):''}</th>`;});
     h+='</tr></thead><tbody><tr>';
     dates.forEach(ds=>{const evs=getMyCourseEvents(tid,ds);h+=`<td style="vertical-align:top;padding:4px">${evs.map(ev=>`<div class="chip ${ev.src==='rec'?'c-rec':'c-reg'}" style="margin-bottom:3px;white-space:normal;line-height:1.4">${ev.start.slice(0,5)} ${ev.dept}${ev.branch}</div>`).join('')}</td>`;});
     h+='</tr></tbody></table>';el.innerHTML=h;
@@ -2316,11 +2419,22 @@ function addSess(prefill){
       <div class="fg"><label>分校</label><input type="text" class="sbranch" placeholder="中平" /></div>
       <div class="fg"><label>年段</label><input type="text" class="sgrade" placeholder="國八" /></div>
     </div>
-    <div class="hint" style="margin-top:6px">示範：文城 中平 國八</div>`;
+    <div class="hint" style="margin-top:6px">示範：文城 中平 國八</div>
+    <div class="adj-row">
+      <div style="font-size:.76rem;font-weight:600;color:var(--navy);margin-bottom:6px">➜ 改到什麼時候上課</div>
+      <div class="gr g2" style="margin-bottom:0">
+        <div class="fg"><label>新日期</label><input type="date" class="nd" /></div>
+        <div class="gr g2" style="margin-bottom:0">
+          <div class="fg"><label>開始</label><input type="time" class="ns" /></div>
+          <div class="fg"><label>結束</label><input type="time" class="ne" /></div>
+        </div>
+      </div>
+    </div>`;
   // Set values after render to avoid browser format warnings
   if(sd) div.querySelector('.sd').value=sd;
   div.querySelector('.ss').value=ss;
   div.querySelector('.se').value=se;
+  div.querySelector('.ns').value=ss;div.querySelector('.ne').value=se;
   if(dept) div.querySelector('.sdept').value=dept;
   if(branch) div.querySelector('.sbranch').value=branch;
   if(grade) div.querySelector('.sgrade').value=grade;
@@ -2341,15 +2455,30 @@ async function submitLeave(){
     const grade=b.querySelector('.sgrade')?.value.trim()||'';
     if(!date){toast('請填寫堂次日期');return;}
     if(!dept||!branch||!grade){toast('請填寫班部、分校、年段');return;}
-    sessions.push({date,start,end,dept,branch,grade});}
+    const _s={date,start,end,dept,branch,grade};
+    if(document.getElementById('lv-type').value==='adjust'){
+      const nd=b.querySelector('.nd')?.value||'',ns=b.querySelector('.ns')?.value||'',ne=b.querySelector('.ne')?.value||'';
+      if(!nd){toast('請填寫調課後的新日期');return;}
+      if(badTime(ns,ne))return;
+      if(nd===date&&ns===start&&ne===end){toast('新時間和原本一樣，不需要調課');return;}
+      Object.assign(_s,{newDate:nd,newStart:ns,newEnd:ne});
+    }
+    sessions.push(_s);}
   const _type=document.getElementById('lv-type').value;
-  const useFree=_type==='leave'&&!!document.getElementById('lv-free')?.checked;
+  if(_type==='adjust'){
+    // 新時間衝堂檢查（不把「原本那堂」算進去，因為它會被移走）
+    let _cf=[];sessions.forEach(s=>{_cf=_cf.concat(findConflicts(tid,s.newDate,s.newStart,s.newEnd).filter(c=>!(s.newDate===s.date&&c.oStart===s.start)));});
+    if(!(await conflictGate(tid,_cf,sessions[0].dept+sessions[0].branch+' '+sessions[0].grade+'（調課）')))return;
+  }
+  const official=!!document.getElementById('lv-official')?.checked;
+  if(official&&!document.getElementById('lv-note').value.trim()){toast('公務行程請在備注填寫事由');return;}
+  const useFree=!official&&_type==='leave'&&!!document.getElementById('lv-free')?.checked;
   if(useFree){
     const t=S.teachers.find(x=>x.id===tid);const left=quotaOf(t)-usedFree(tid,true);
     if(sessions.length>left){toast('免抽成額度只剩 '+Math.max(left,0)+' 次，這次要用 '+sessions.length+' 次');return;}
   }
-  await fsAdd('requests',{tid,type:_type,useFree,note:document.getElementById('lv-note').value.trim(),sessions,status:'pending',takers:{},at:new Date().toISOString()});
-  toast('✅ 申請已送出',true);clearLeave();
+  await fsAdd('requests',{tid,type:_type,useFree,official,note:document.getElementById('lv-note').value.trim(),sessions,status:'pending',takers:{},at:new Date().toISOString()});
+  toast('✅ 申請已送出',true);clearLeave();{const _o=document.getElementById('lv-official');if(_o){_o.checked=false;updateOfficialUI();}}
 }
 
 // SUB
@@ -2402,11 +2531,11 @@ async function doTake(){
 // REVIEW
 function rvTab(el,tab){document.querySelectorAll('#pg-review .tab').forEach(x=>x.classList.remove('on'));el.classList.add('on');document.getElementById('rv-pend').style.display=tab==='pend'?'block':'none';document.getElementById('rv-done').style.display=tab==='done'?'block':'none';}
 function renderReview(){
-  const tmap={leave:'請假（需代課）',adjust:'課程調動',cancel:'停課（取消）',transfer:'轉讓申請'},bmap={pending:'bp',approved:'ba',rejected:'br'},btxt={pending:'待審核',approved:'已核准',rejected:'已退回'};
+  const tmap={leave:'請假（需代課）',adjust:'調課',cancel:'停課（取消）',transfer:'轉讓申請'},bmap={pending:'bp',approved:'ba',rejected:'br'},btxt={pending:'待審核',approved:'已核准',rejected:'已退回'};
   const mk=(list,acts)=>list.length?list.map(r=>{
-    const sl=r.sessions.map((s,i)=>{const tk=r.takers[i];return`・${s.date} ${s.start}${s.end?'–'+s.end:''}　${s.dept} ${s.branch} ${s.grade}${tk?` <span style="color:var(--grn)">✓ ${tn(tk.tid)}</span>`:''}`}).join('<br>');
+    const sl=r.sessions.map((s,i)=>{const tk=r.takers[i];return`・${s.date} ${s.start}${s.end?'–'+s.end:''}　${s.dept} ${s.branch} ${s.grade}${s.newDate?' <strong style="color:var(--blue)">➜ 改到 '+s.newDate+' '+s.newStart+'–'+s.newEnd+'</strong>':''}${tk?` <span style="color:var(--grn)">✓ ${tn(tk.tid)}</span>`:''}`}).join('<br>');
     const adminBtns=!acts&&isAdm()?`<div class="racts" style="flex-direction:column;gap:4px">${r.type==='leave'?r.sessions.map((s,i)=>!r.takers[i]?`<button class="btn bs bxs" onclick="openTake('${r.id}',${i})">指派代課</button>`:`<button class="btn bg bxs" onclick="openEditEvent('take','${r.id}',${i})">✏️ 編輯代課</button>`).join(''):''}<button class="btn bdel bxs" onclick="deleteRequest('${r.id}')">刪除</button></div>`:'';
-    return`<div class="ri"><div class="rmeta"><div class="rwho">${tn(r.tid)}<span class="badge ${bmap[r.status]}">${btxt[r.status]}</span><span style="font-size:.68rem;color:var(--muted)">${tmap[r.type]||r.type}${r.type==='transfer'?' → '+tn(r.toTid)+(r.src==='rec'?(r.scope==='future'?'（往後全部）':'（單堂）'):''):''}</span>${r.type==='leave'?(r.useFree?'<span class="badge" style="background:rgba(16,185,129,.12);color:#065f46">免抽成</span>':'<span class="badge" style="background:rgba(245,158,11,.12);color:#92400e">需抽成</span>'):''}${r.type==='leave'&&!acts&&isAdm()&&r.status==='approved'?`<button class="btn bg bxs" style="margin-left:4px" onclick="toggleReqFree('${r.id}')">切換</button>`:''}</div><div class="rdet" style="margin:3px 0">${sl}</div>${r.note?`<div class="rdet">備注：${r.note}</div>`:''}<div class="rdet" style="margin-top:2px">${new Date(r.at).toLocaleString('zh-TW')}</div></div>${acts?`<div class="racts" style="flex-direction:column;align-items:flex-end;gap:5px">${r.type==='leave'?freeToggleHtml(r):''}<div style="display:flex;gap:5px"><button class="btn bok bsm" onclick="approve('${r.id}')">同意</button><button class="btn bdel bsm" onclick="reject('${r.id}')">退回</button></div></div>`:adminBtns}</div>`;
+    return`<div class="ri"><div class="rmeta"><div class="rwho">${tn(r.tid)}<span class="badge ${bmap[r.status]}">${btxt[r.status]}</span><span style="font-size:.68rem;color:var(--muted)">${tmap[r.type]||r.type}${r.type==='transfer'?' → '+tn(r.toTid)+(r.src==='rec'?(r.scope==='future'?'（往後全部）':'（單堂）'):''):''}</span>${r.official?'<span class="badge" style="background:rgba(37,99,235,.12);color:#1e40af">公務行程</span>':''}${r.type==='leave'&&!r.official?(r.useFree?'<span class="badge" style="background:rgba(16,185,129,.12);color:#065f46">免抽成</span>':'<span class="badge" style="background:rgba(245,158,11,.12);color:#92400e">需抽成</span>'):''}${r.type==='leave'&&!r.official&&!acts&&isAdm()&&r.status==='approved'?`<button class="btn bg bxs" style="margin-left:4px" onclick="toggleReqFree('${r.id}')">切換</button>`:''}${!acts&&isAdm()&&r.status==='approved'&&r.type!=='transfer'?`<button class="btn bg bxs" style="margin-left:4px" onclick="toggleReqOfficial('${r.id}')">${r.official?'取消公務':'改為公務'}</button>`:''}</div><div class="rdet" style="margin:3px 0">${sl}</div>${r.note?`<div class="rdet">備注：${r.note}</div>`:''}<div class="rdet" style="margin-top:2px">${new Date(r.at).toLocaleString('zh-TW')}</div></div>${acts?`<div class="racts" style="flex-direction:column;align-items:flex-end;gap:5px">${r.type!=='transfer'?officialToggleHtml(r):''}${r.type==='leave'?freeToggleHtml(r):''}<div style="display:flex;gap:5px"><button class="btn bok bsm" onclick="approve('${r.id}')">同意</button><button class="btn bdel bsm" onclick="reject('${r.id}')">退回</button></div></div>`:adminBtns}</div>`;
   }).join(''):'<div class="empty"><div class="ei">📭</div>無資料</div>';
   document.getElementById('rv-pend').innerHTML=mk(S.requests.filter(r=>r.status==='pending'),true);
   document.getElementById('rv-done').innerHTML=mk(S.requests.filter(r=>r.status!=='pending'),false);
@@ -2419,23 +2548,31 @@ async function approve(id){
     openChangeTeacher(req.src,req.courseId||req.id,req.date,{reqId:id,toTid:req.toTid,scope:req.scope,note:req.note});return;
   }
   // 一般申請
+  const _ocb=document.getElementById('rvoff-'+id),official=_ocb?_ocb.checked:!!req.official;
   if(req.type==='leave'){
     const cb=document.getElementById('rvfree-'+id);
-    const useFree=cb?cb.checked:!!req.useFree;
+    const useFree=!official&&(cb?cb.checked:!!req.useFree);
     if(useFree){
       const t=S.teachers.find(x=>x.id===req.tid);const left=quotaOf(t)-usedFree(req.tid,false,id);
       if(req.sessions.length>left&&!confirm(tn(req.tid)+' 免抽成額度只剩 '+Math.max(left,0)+' 次，仍要使用嗎？'))return;
     }
-    await fsUpdate('requests',id,{status:'approved',useFree});
+    await fsUpdate('requests',id,{status:'approved',useFree,official});
+  } else if(req.type==='adjust'){
+    for(const s of req.sessions){
+      if(!s.newDate)continue;
+      const o=rawInstances(s.date,[req.tid]).find(x=>x.start===s.start)||{};
+      await fsAdd('spots',{tid:req.tid,date:s.newDate,start:s.newStart,end:s.newEnd,dept:s.dept,branch:s.branch,grade:s.grade,fee:o.fee||0,ds:o.ds||0,lec:o.lec||0,reqId:id,isAdj:true});
+    }
+    await fsUpdate('requests',id,{status:'approved',official});
   } else
-  await fsUpdate('requests',id,{status:'approved'});
-  if(req)await logHistory('request','核准申請：'+tn(req.tid)+' - '+(req.type==='cancel'?'停課':req.type==='leave'?'請假':'其他'),req.tid);
+  await fsUpdate('requests',id,{status:'approved',official});
+  if(req)await logHistory('request','核准申請：'+tn(req.tid)+' - '+(req.type==='cancel'?'停課':req.type==='leave'?'請假':req.type==='adjust'?'調課':'其他'),req.tid);
   toast('已核准',true);refreshPage();
 }
 async function reject(id){await fsUpdate('requests',id,{status:'rejected'});const r=S.requests.find(x=>x.id===id);if(r)await logHistory('request','退回申請：'+tn(r.tid),ADMIN_ID);toast('已退回');}
 async function deleteRequest(id){
   const subs=S.spots.filter(sp=>sp.reqId===id);
-  if(!confirm('確定要刪除這筆申請紀錄嗎？'+(subs.length?'\n\n已安排的 '+subs.length+' 堂代課也會一併刪除，課程會回到原老師名下。':'')))return;
+  if(!confirm('確定要刪除這筆申請紀錄嗎？'+(subs.length?'\n\n相關的 '+subs.length+' 堂課（代課或調課後的新時段）也會一併刪除，課程會回到原本的時間與老師。':'')))return;
   for(const sp of subs)await fsDel('spots',sp.id);
   await fsDel('requests',id);toast('已刪除',true);
 }
@@ -2490,7 +2627,7 @@ function getEventsForDate(ds){
   });
   // 申請中手動填寫、沒有對應課程的堂次；以及舊資料（接課時尚未自動建課）
   (S.requests||[]).forEach(req=>{
-    if(req.status==='rejected'||req.type==='cancel'||req.type==='transfer')return;
+    if(req.status==='rejected'||req.type==='cancel'||req.type==='adjust'||req.type==='transfer')return;
     (req.sessions||[]).forEach((s,si)=>{
       if(s.date!==ds||covered.has(req.id+'#'+si))return;
       const label=`${s.dept} ${s.branch} ${s.grade}`,tk=(req.takers||{})[si];
@@ -2518,7 +2655,7 @@ function renderMonth(){
   const first=new Date(calY,calM,1).getDay(),days=new Date(calY,calM+1,0).getDate();
   let h='<div class="mgrid">';DZ.forEach(d=>h+=`<div class="mdn">${d}</div>`);
   for(let i=0;i<first;i++)h+='<div class="mc emp"></div>';
-  for(let d=1;d<=days;d++){const ds=calY+'-'+String(calM+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),isT=now.getFullYear()===calY&&now.getMonth()===calM&&now.getDate()===d,evs=getEventsForDate(ds),hasEv=evs.length>0;let chips=evs.slice(0,4).map(ev=>{const cl=({reg:'c-reg',rec:'c-rec',spot:'c-reg',pend:'c-pend',ok:'c-ok',take:'c-take'}[ev.type]||'c-reg')+(ev.type==='ok'&&isUrgentSub(ds)?' urgent':'');const own=cur&&ev.tid===cur.id;return`<div class="chip ${cl}" style="${own?'font-weight:700;border-left:2px solid var(--blue);padding-left:3px':'opacity:.75'}">${own?'':'<span style="font-size:.6em;opacity:.6">'+tn(ev.tid)+'：</span>'}${own?ev.label:ev.label}</div>`;}).join('');if(evs.length>4)chips+=`<div class="chip c-pend">+${evs.length-4}</div>`;h+=`<div class="mc ${isT?'tod':''} ${hasEv?'hev':''}" ${hasEv?`onclick="showDay('${ds}')"`:''}><div class="mdt">${d}</div>${chips}</div>`;}
+  for(let d=1;d<=days;d++){const ds=calY+'-'+String(calM+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),isT=now.getFullYear()===calY&&now.getMonth()===calM&&now.getDate()===d,evs=getEventsForDate(ds),hasEv=evs.length>0;let chips=evs.slice(0,4).map(ev=>{const cl=({reg:'c-reg',rec:'c-rec',spot:'c-reg',pend:'c-pend',ok:'c-ok',take:'c-take'}[ev.type]||'c-reg')+(ev.type==='ok'&&isUrgentSub(ds)?' urgent':'');const own=cur&&ev.tid===cur.id;return`<div class="chip ${cl}" style="${own?'font-weight:700;border-left:2px solid var(--blue);padding-left:3px':'opacity:.75'}">${own?'':'<span style="font-size:.6em;opacity:.6">'+tn(ev.tid)+'：</span>'}${own?ev.label:ev.label}</div>`;}).join('');if(evs.length>4)chips+=`<div class="chip c-pend">+${evs.length-4}</div>`;h+=`<div class="mc ${isT?'tod':''} ${hasEv?'hev':''}" ${hasEv?`onclick="showDay('${ds}')"`:''}><div class="mdt${holTag(ds)?' holi':''}">${d}${holLabel(ds)}</div>${chips}</div>`;}
   h+='</div>';document.getElementById('cal-body').innerHTML=h;
 }
 function renderWeek(){
@@ -2562,7 +2699,7 @@ function renderWeek(){
 
     // Day header
     h+=`<div style="height:50px;border-bottom:2px solid var(--bdr);background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer" onclick="showDay('${ds}')">
-      <div style="font-size:.7rem;color:var(--muted)">${DWK[wd.getDay()]}</div>
+      <div style="font-size:.7rem;color:var(--muted);max-width:100%;overflow:hidden;white-space:nowrap">${DWK[wd.getDay()]}${holLabel(ds)}</div>
       <div style="font-size:1rem;font-weight:${isT?'700':'400'};color:${isT?'var(--blue)':'var(--txt)'}${isT?';background:var(--blue);color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center':''}">${wd.getDate()}</div>
     </div>`;
 
@@ -2619,7 +2756,7 @@ function renderOverview(){
 function renderOverviewDay(el, DWF){
   if(!calDay) calDay = new Date().ymd();
   const ds = calDay, dt = new Date(ds), wd = DWF[dt.getDay()];
-  document.getElementById("cal-lbl").textContent = ds + " (" + wd + ")";
+  document.getElementById("cal-lbl").textContent = ds + " (" + wd + ")" + holText(ds);
   const teachers = S.teachers;
   const evs_all = getEventsForDate(ds);
   const SLOTS = [
@@ -2748,7 +2885,7 @@ function renderOverviewWeek(el, DWF){
   let hdrHtml = "<tr><th style='background:var(--navy);color:#fff;font-size:.72rem;padding:8px 10px;text-align:left;width:68px;position:sticky;left:0'>師資</th>";
   dates.forEach(function(d){
     const ds = d.ymd(), isT = ds===todStr;
-    hdrHtml += "<th style='background:" + (isT?"#1d4ed8":"var(--navy)") + ";color:#fff;font-size:.72rem;padding:6px 4px;text-align:center;min-width:85px'><div style='font-size:.65rem'>" + DWF[d.getDay()] + "</div><div style='font-size:.95rem;font-weight:" + (isT?"700":"400") + "'>" + d.getDate() + "</div></th>";
+    hdrHtml += "<th style='background:" + (isT?"#1d4ed8":"var(--navy)") + ";color:#fff;font-size:.72rem;padding:6px 4px;text-align:center;min-width:85px'><div style='font-size:.65rem'>" + DWF[d.getDay()] + holLabel(ds) + "</div><div style='font-size:.95rem;font-weight:" + (isT?"700":"400") + "'>" + d.getDate() + "</div></th>";
   });
   hdrHtml += "</tr>";
   thead.innerHTML = hdrHtml;
@@ -2799,7 +2936,7 @@ window.renderOverview = renderOverview;
 function renderDay(){
   if(!calDay)calDay=new Date().ymd();
   const ds=calDay,DWF=['日','一','二','三','四','五','六'],weekday=DWF[parseLocalDate(ds).getDay()];
-  document.getElementById('cal-lbl').textContent=ds+' ('+weekday+')';
+  document.getElementById('cal-lbl').textContent=ds+' ('+weekday+')'+holText(ds);
   const evs=getEventsForDate(ds),teachers=S.teachers.filter(t=>isAdm()||canSee(cur?.id,t.id));
   const ROW_H=52,START_H=8,END_H=22;
   let h=`<div style="padding:8px 12px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:8px"><button class="btn bg bsm" onclick="calDayNav(-1)">‹</button><input type="date" value="${ds}" onchange="calDay=this.value;renderDay()" style="font-size:.8rem;padding:4px 8px;width:auto"><span style="font-size:.82rem;font-weight:600;color:var(--navy)">(${weekday})</span><button class="btn bg bsm" onclick="calDayNav(1)">›</button></div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:52px">${teachers.map(()=>'<col style="min-width:100px">').join('')}</colgroup><thead><tr><th style="background:var(--navy);color:#fff;font-size:.68rem;padding:8px;text-align:left">時間</th>${teachers.map(t=>`<th style="background:var(--navy);color:#fff;font-size:.68rem;padding:8px;text-align:center">${t.name}</th>`).join('')}</tr></thead></table><div style="display:flex;min-width:${52+teachers.length*100}px"><div style="width:52px;flex-shrink:0;border-right:1px solid var(--bdr)">`;
@@ -3268,7 +3405,7 @@ function renderNcCal(){
       style="cursor:pointer;min-height:62px;position:relative;overflow:hidden"
       onclick="${cellClick}">
       <div class="mdt" style="display:flex;justify-content:space-between;align-items:center">
-        <span>${d}</span>
+        <span class="${holTag(ds)?'mdt holi':''}" style="min-width:0;overflow:hidden;white-space:nowrap">${d}${holLabel(ds)}</span>
         <span style="font-size:.6rem;color:var(--blue);opacity:.5">＋</span>
       </div>
       <div style="display:flex;flex-direction:column;gap:2px;margin-top:2px">${chips}</div>
@@ -4700,6 +4837,7 @@ function selectLeaveCourse(idx, tid){
       const dInp = b.querySelector('.sd'); if(dInp) dInp.value=c.date;
       const sInp = b.querySelector('.ss'); if(sInp) sInp.value=c.start;
       const eInp = b.querySelector('.se'); if(eInp) eInp.value=c.end;
+      const nsI=b.querySelector('.ns'),neI=b.querySelector('.ne'),ndI=b.querySelector('.nd');if(nsI)nsI.value=c.start;if(neI)neI.value=c.end;if(ndI)ndI.value='';
       const deptInp = b.querySelector('.sdept'); if(deptInp) deptInp.value=c.dept;
       const brInp = b.querySelector('.sbranch'); if(brInp) brInp.value=c.branch;
       const grInp = b.querySelector('.sgrade'); if(grInp) grInp.value=c.grade;
@@ -4920,7 +5058,7 @@ function quotaOf(t){return (t&&t.freeQuota!=null)?t.freeQuota:3;}
 function usedFree(tid,withPending,excludeId){
   const since=quotaSince();let n=0;
   (S.requests||[]).forEach(r=>{
-    if(r.tid!==tid||r.type!=='leave'||!r.useFree||(excludeId&&r.id===excludeId))return;
+    if(r.tid!==tid||r.type!=='leave'||!r.useFree||r.official||(excludeId&&r.id===excludeId))return;
     if(!(r.status==='approved'||(withPending&&r.status==='pending')))return;
     r.sessions.forEach(s=>{if((s.date||'')>=since)n++;});
   });return n;
@@ -4978,7 +5116,7 @@ function findSessReq(tid,ds,start){
 function sessState(tid,ds,start){
   const f=findSessReq(tid,ds,start);if(!f)return {st:null};
   const {req,si}=f;
-  if(req.type==='cancel')return {st:req.status==='approved'?'cancel':'cancelPend',req,si};
+  if(req.type==='cancel'||req.type==='adjust')return {st:req.status==='approved'?'cancel':'cancelPend',req,si};
   if(req.status!=='approved')return {st:'pend',req,si};
   const tk=(req.takers||{})[si];
   return {st:tk?'taken':'ok',req,si,tk};
@@ -4993,8 +5131,8 @@ function sessStatus(tid,ds,start){
   for(const r of (S.requests||[])){
     if(r.status!=='approved'||r.tid!==tid)continue;
     if(!r.sessions.some(s=>s.date===ds&&s.start===start))continue;
-    if(r.type==='cancel')return 'cancel';
-    if(r.type==='leave')return r.useFree?'free':'charge';
+    if(r.type==='cancel'||r.type==='adjust')return 'cancel';
+    if(r.type==='leave')return (r.official||r.useFree)?'free':'charge';
   }
   return null;
 }
@@ -5007,12 +5145,15 @@ function expPush(rows,ds,x){
 function freeToggleHtml(r){
   const t=S.teachers.find(x=>x.id===r.tid);
   const left=quotaOf(t)-usedFree(r.tid,false,r.id);
-  return `<label style="display:flex;align-items:center;gap:5px;font-size:.74rem;cursor:pointer"><input type="checkbox" id="rvfree-${r.id}" ${r.useFree?'checked':''}> 使用免抽成額度<span style="color:var(--muted)">（剩 ${Math.max(left,0)}/${quotaOf(t)}）</span></label>`;
+  return `<label style="display:flex;align-items:center;gap:5px;font-size:.74rem;cursor:pointer"><input type="checkbox" id="rvfree-${r.id}" ${r.useFree&&!r.official?'checked':''} ${r.official?'disabled':''}> 使用免抽成額度<span style="color:var(--muted)">（剩 ${Math.max(left,0)}/${quotaOf(t)}）</span></label>`;
 }
 function updateFreeHint(){
   const row=document.getElementById('lv-free-row');if(!row)return;
   const type=document.getElementById('lv-type')?.value;
   row.style.display=type==='leave'?'block':'none';
+  document.getElementById('pg-leave').classList.toggle('adj',type==='adjust');
+  // 切到調課時，還沒填新日期的堂次先帶入原本的時間
+  if(type==='adjust')document.querySelectorAll('#sess-wrap .sessb').forEach(b=>{if(!b.querySelector('.nd').value){b.querySelector('.ns').value=b.querySelector('.ss').value;b.querySelector('.ne').value=b.querySelector('.se').value;}});
   const tid=isAdm()?(document.getElementById('lv-t')?.value||''):cur?.id;
   const hint=document.getElementById('lv-free-hint');
   if(!tid){if(hint)hint.textContent='請先選擇師資';return;}
@@ -5073,6 +5214,7 @@ function isHoliday(ds, tid, recId){
   if(!S.holidays||!S.holidays.length) return false;
   return S.holidays.some(h=>{
     if(h.scope!=='all'&&h.scope!==tid) return false;
+    if(h.mark) return false; // 只標示、不停課
     if(h.recId&&h.recId!==recId) return false; // 只套用在指定的常態課
     return ds>=h.from && ds<=(h.to||h.from);
   });
