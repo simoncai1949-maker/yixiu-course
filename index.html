@@ -114,11 +114,16 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
 .adj-row{display:none;margin-top:8px;padding:9px 12px;border:1.5px dashed var(--blue2);border-radius:9px;background:var(--bg2);}
 #pg-leave.adj .adj-row{display:block;}
 
+.rec-warn{margin-top:4px;font-size:.7rem;line-height:1.6;color:var(--red);white-space:normal;min-width:220px;}
+
 /* ── 假日標示 ── */
 .hol{display:inline-block;max-width:100%;margin-left:4px;padding:0 5px;border-radius:8px;background:var(--rbg);color:var(--red);font-size:.6rem;font-weight:600;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;}
 .hol.off{background:var(--red);color:#fff;}
+.hol.brk{background:#e0f2fe;color:#0369a1;}
+.mc.brk{background:#f0f9ff;}
+.mc.brk.tod{background:#e0f2fe;}
 .mdt.holi{color:var(--red);font-weight:700;}
-th .hol{background:rgba(255,255,255,.92);}th .hol.off{background:#ef4444;color:#fff;}
+th .hol{background:rgba(255,255,255,.92);}th .hol.off{background:#ef4444;color:#fff;}th .hol.brk{background:#e0f2fe;color:#0369a1;}
 
 /* ── 首頁 ── */
 .hm-hello{font-size:1rem;font-weight:600;color:var(--navy);margin-bottom:12px;}
@@ -310,7 +315,7 @@ th .hol{background:rgba(255,255,255,.92);}th .hol.off{background:#ef4444;color:#
     <div class="sb-ftxt"><span class="sync-dot" id="sync-dot"></span>易學國文</div>
     <button class="logout-btn" onclick="doLogout()">登出</button>
   </div>
-  <div style="font-size:.54rem;color:rgba(255,255,255,.15);text-align:center;padding:6px 0 10px;letter-spacing:.5px;border-top:1px solid rgba(255,255,255,.05)">最後維護：2026/12/07　v119</div>
+  <div style="font-size:.54rem;color:rgba(255,255,255,.15);text-align:center;padding:6px 0 10px;letter-spacing:.5px;border-top:1px solid rgba(255,255,255,.05)">最後維護：2026/12/10　v121</div>
 </nav>
 <div class="mob-nav" id="mob-nav"></div>
 <div id="mob-sb-overlay" onclick="toggleMobSidebar()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:900"></div>
@@ -1004,6 +1009,8 @@ th .hol{background:rgba(255,255,255,.92);}th .hol.off{background:#ef4444;color:#
     <div id="pd-list" style="border:1px solid var(--bdr);border-radius:8px;max-height:180px;overflow:auto"></div>
     <div style="font-size:.76rem;font-weight:600;color:var(--navy);margin:16px 0 6px">內建的國定假日（只做標示，不會自動停課）</div>
     <div id="pd-nat" style="border:1px solid var(--bdr);border-radius:8px;max-height:180px;overflow:auto"></div>
+    <div style="font-size:.76rem;font-weight:600;color:var(--navy);margin:16px 0 6px">中小學寒暑假（只做標示）</div>
+    <div id="pd-brk" style="border:1px solid var(--bdr);border-radius:8px"></div>
     <div class="notice" style="margin:10px 0 0">國定假日當天如果補習班也不上課，請在上面新增一筆同日期的假日並勾選「全體停課」。</div>
   </div>
   <div class="mf"><button class="btn bg" onclick="closeOv('ov-pubdays')">關閉</button></div>
@@ -1714,7 +1721,7 @@ function renderHome(){
 function prevMonth(){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.ymd().slice(0,7);}
 function homeAdmin(){
   const today=new Date().ymd(),thisM=today.slice(0,7);
-  const todayList=rawInstances(today).map(x=>({x,st:sessState(x.tid,today,x.start).st})).filter(o=>o.st!=='cancel'&&o.st!=='taken');
+  const todayList=rawInstances(today).map(x=>({x,st:sessState(x.tid,today,x.start,x.id).st})).filter(o=>o.st!=='cancel'&&o.st!=='taken');
   const pend=S.requests.filter(r=>r.status==='pending');
   const subs=openSubs().filter(o=>o.n>=0),urgent=subs.filter(o=>o.n<=3);
   const matPend=S.matRequests.filter(r=>r.status==='pending');
@@ -1743,12 +1750,12 @@ function homeAdmin(){
 }
 function homeTeacher(){
   const tid=cur.id,today=new Date().ymd(),now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-  const week=[];for(let i=0;i<7;i++){const ds=addDays(today,i);liveInstances(ds,[tid]).forEach(x=>week.push({ds,x,st:sessState(tid,ds,x.start).st}));}
+  const week=[];for(let i=0;i<7;i++){const ds=addDays(today,i);liveInstances(ds,[tid]).forEach(x=>week.push({ds,x,st:sessState(tid,ds,x.start,x.id).st}));}
   const todayN=week.filter(o=>o.ds===today).length;
   const subs=openSubs().filter(o=>o.n>=0&&o.r.tid!==tid);
   const todo=[];
   for(let i=0;i<=14;i++){const ds=addDays(today,-i);liveInstances(ds,[tid]).forEach(x=>{
-    if(ds===today&&(x.end||'')>hm)return;if(sessState(tid,ds,x.start).st==='ok')return;
+    if(ds===today&&(x.end||'')>hm)return;if(sessState(tid,ds,x.start,x.id).st==='ok')return;
     if(!S.journals.some(j=>j.key===`${x.src}_${x.id||''}_${ds}_${x.start}`))todo.push({ds,x});});}
   const cfs=scanConflicts([tid],30).filter(c=>!c.ackAt);
   const myPend=S.requests.filter(r=>r.tid===tid&&r.status==='pending');
@@ -1798,7 +1805,7 @@ function doIcs(){
   let n=0;
   dateRange(today,endD.ymd()).forEach(ds=>liveInstances(ds,[tid]).forEach(x=>{
     if(!x.start||!x.end)return;
-    if(sessState(tid,ds,x.start).st==='ok')return; // 已核准請假、等代課：不是自己上
+    if(sessState(tid,ds,x.start,x.id).st==='ok')return; // 已核准請假、等代課：不是自己上
     n++;
     L.push('BEGIN:VEVENT','UID:'+x.src+'-'+(x.id||'x')+'-'+ds+'-'+x.start.replace(':','')+'@yixue-course','DTSTAMP:'+stamp,
       'DTSTART;TZID=Asia/Taipei:'+dt(ds,x.start),'DTEND;TZID=Asia/Taipei:'+dt(ds,x.end),'SUMMARY:'+ie(cLabel(x)+(x.isSub?'（代課）':'')),'DESCRIPTION:'+ie('易學國文課務系統匯出'));
@@ -1869,14 +1876,25 @@ const PUB_HOLIDAYS={
   '2027-10-10':'國慶日','2027-10-11':'國慶日補假','2027-10-25':'光復節',
   '2027-12-24':'行憲紀念日補假','2027-12-25':'行憲紀念日'
 };
+// 中小學寒暑假（國小、國中、高中日期相同；依學年度行事曆）。只做標示，不影響課程。
+const SCHOOL_BREAKS=[
+  {name:'寒假',from:'2027-01-21',to:'2027-02-10'},
+  {name:'暑假',from:'2027-07-01',to:'2027-08-29'} // 暑假結束日為預估，116 學年度公告後需確認
+];
+function brkTag(ds){return SCHOOL_BREAKS.find(b=>ds>=b.from&&ds<=b.to)||null;}
 // 某一天的假日資訊：自訂（管理員設定）優先，其次國定假日。closed＝全體停課
 function holTag(ds){
   const c=(S.holidays||[]).filter(h=>h.scope==='all'&&!h.recId&&ds>=h.from&&ds<=(h.to||h.from));
   if(c.length){const off=c.find(h=>!h.mark)||null,h=off||c[0];return {name:h.name||(off?'停課':'假日'),closed:!!off};}
   return PUB_HOLIDAYS[ds]?{name:PUB_HOLIDAYS[ds],closed:false}:null;
 }
-function holLabel(ds){const t=holTag(ds);return t?`<span class="hol${t.closed?' off':''}" title="${esc(t.name)}${t.closed?'（全體停課）':''}">${esc(t.name)}${t.closed?'・停課':''}</span>`:'';}
-function holText(ds){const t=holTag(ds);return t?'　'+t.name+(t.closed?'（全體停課）':''):'';}
+// 標籤：有節日或自訂假日時顯示它；沒有但在寒暑假期間時顯示「寒假／暑假」
+function holLabel(ds){
+  const t=holTag(ds),b=brkTag(ds);
+  if(t)return `<span class="hol${t.closed?' off':''}" title="${esc(t.name)}${t.closed?'（全體停課）':''}${b?'・'+b.name:''}">${esc(t.name)}${t.closed?'・停課':''}</span>`;
+  return b?`<span class="hol brk" title="中小學${b.name}（${b.from.slice(5).replace('-','/')}～${b.to.slice(5).replace('-','/')}）">${b.name}</span>`:'';
+}
+function holText(ds){const t=holTag(ds),b=brkTag(ds);return (t?'　'+t.name+(t.closed?'（全體停課）':''):'')+(b?'　'+b.name:'');}
 function openPubDays(){
   if(!isAdm())return;
   ['pd-name','pd-from','pd-to'].forEach(i=>document.getElementById(i).value='');document.getElementById('pd-closed').checked=false;
@@ -1886,6 +1904,7 @@ function renderPubDays(){
   const today=new Date().ymd();
   const mine=(S.holidays||[]).filter(h=>h.scope==='all'&&!h.recId).sort((a,b)=>a.from.localeCompare(b.from));
   document.getElementById('pd-list').innerHTML=mine.length?mine.map(h=>`<div class="hm-row"><div class="hm-time" style="min-width:150px">${h.from}${h.to&&h.to!==h.from?' ～ '+h.to:''}</div><div class="hm-main">${esc(h.name||'（未命名）')}</div>${h.mark?'<span class="badge bp">只標示</span>':'<span class="badge urg">全體停課</span>'}<button class="btn bdel bxs" onclick="delPubDay('${h.id}')">刪除</button></div>`).join(''):hmEmpty('還沒有自訂假日');
+  document.getElementById('pd-brk').innerHTML=SCHOOL_BREAKS.filter(b=>b.to>=today).map(b=>`<div class="hm-row" style="padding:6px 14px"><div class="hm-time" style="min-width:150px">${b.from} ～ ${b.to}</div><div class="hm-main">${b.name}（國小、國中、高中）</div></div>`).join('')||hmEmpty('內建的寒暑假日期已經用完，需要更新');
   const nat=Object.keys(PUB_HOLIDAYS).filter(d=>d>=today).sort();
   document.getElementById('pd-nat').innerHTML=nat.length?nat.map(d=>`<div class="hm-row" style="padding:6px 14px"><div class="hm-time">${dLabel(d)}</div><div class="hm-main">${PUB_HOLIDAYS[d]}</div><span style="font-size:.68rem;color:var(--muted)">${d.slice(0,4)}</span></div>`).join(''):hmEmpty('內建的國定假日已經用完，請自行新增或通知更新');
 }
@@ -1994,7 +2013,7 @@ function reportData(m){
       if(r.type==='leave'){o.leave++;if(r.official){}else if(r.useFree)o.leaveFree++;else o.leaveCharge++;}
       else if(r.type==='cancel')o.cancel++;else if(r.type==='adjust')o.adjust++;}));
     o.subTaken=S.spots.filter(x=>x.tid===tid&&x.isSub&&inM(x.date)).length;
-    ds.filter(d=>d<=today).forEach(d=>liveInstances(d,[tid]).forEach(x=>{if(sessState(tid,d,x.start).st==='ok')return;o.jNeed++;if(S.journals.some(j=>j.key===`${x.src}_${x.id||''}_${d}_${x.start}`))o.jDone++;}));
+    ds.filter(d=>d<=today).forEach(d=>liveInstances(d,[tid]).forEach(x=>{if(sessState(tid,d,x.start,x.id).st==='ok')return;o.jNeed++;if(S.journals.some(j=>j.key===`${x.src}_${x.id||''}_${d}_${x.start}`))o.jDone++;}));
     return o;
   }).filter(o=>o.n||o.prev||o.leave||o.cancel||o.adjust||o.subTaken||o.cut);
   const D={};
@@ -2041,6 +2060,82 @@ function exportReport(){
   XLSX.writeFile(wb,'經營月報_'+R.m+'.xlsx');
 }
 window.renderClosing=renderClosing;window.closeMonth=closeMonth;window.reopenMonth=reopenMonth;window.renderReport=renderReport;window.exportReport=exportReport;window.mShift=mShift;
+
+
+// ══════════ v120：常態課「為什麼沒出現在行事曆」的說明 ══════════
+// 檢查一門常態課接下來的上課日，找出被隱藏的堂次和原因
+function recDiag(r){
+  const today=new Date().ymd(),from=r.from&&r.from>today?r.from:today;
+  let to=addDays(from,120);if(r.to&&r.to<to)to=r.to;
+  const o={ended:!!(r.to&&r.to<today),total:0,hidden:[],why0:''};
+  if(o.ended)return o;
+  if(r.from&&r.to&&r.to<r.from){o.why0='結束日早於開始日';return o;}
+  dateRange(from,to).forEach(ds=>{
+    if(!recOnDate(r,ds))return;
+    o.total++;
+    const h=(S.holidays||[]).find(h=>(h.scope==='all'||h.scope===r.tid)&&!h.mark&&(!h.recId||h.recId===r.id)&&ds>=h.from&&ds<=(h.to||h.from));
+    if(h){o.hidden.push({ds,why:h.scope==='all'?'管理員設定的全體停課'+(h.name?'「'+h.name+'」':''):'老師的「自行停課」設定'});return;}
+    const st=sessState(r.tid,ds,r.start,r.id);
+    if(st.st==='cancel'||st.st==='taken'){
+      const s=st.req.sessions[st.si]||{},other=cLabel(s)&&cLabel(s)!==cLabel(r);
+      const what=st.st==='taken'?'已由 '+tn(st.tk.tid)+' 代課':st.req.type==='adjust'?'已核准的調課單（這堂被調走）':'已核准的停課單';
+      // 舊的申請單沒有記是哪一門課，只能用時間比對 → 可以手動解除
+      o.hidden.push({ds,fix:st.st==='cancel'&&!s.cid,sus:st.st==='cancel'&&!s.cid&&!!other,why:what+(other?'；這張單原本是「'+cLabel(s)+'」的，因為同一位老師、同一個時間而套用到這門課':'')});
+    }
+  });
+  if(!o.total){
+    const freq=r.freq||'weekly';
+    o.why0=freq==='monthly'?'頻率是「每月」：只有日期和開始日同一號、而且剛好是這個星期的那天才會出現，通常應該選「每週」'
+          :(r.to&&dateRange(from,to).length<7)?'生效期間內沒有碰到星期'+WDZ[r.wd]
+          :'生效期間內沒有符合的上課日';
+  }
+  return o;
+}
+function recWarnHtml(r){
+  const d=recDiag(r);if(d.ended)return '';
+  if(!d.total)return `<div class="rec-warn">⚠️ 不會出現在行事曆：${d.why0}</div>`;
+  let h='';
+  if(r.freq==='biweekly'||r.freq==='monthly')h+=`<div class="rec-warn" style="color:var(--muted)">${r.freq==='biweekly'?'隔週':'每月'}上課，不是每週都會出現</div>`;
+  if(!d.hidden.length)return h;
+  const fmt=a=>a.slice(0,4).map(x=>x.slice(5).replace('-','/')).join('、')+(a.length>4?' 等 '+a.length+' 堂':'');
+  const grp=list=>{const by={};list.forEach(x=>{(by[x.why]=by[x.why]||[]).push(x.ds);});return Object.keys(by).map(w=>`・${fmt(by[w])}　${esc(w)}`).join('<br>');};
+  const sus=d.hidden.filter(x=>x.sus),norm=d.hidden.filter(x=>!x.sus);
+  const can=r.id&&(isAdm()||r.tid===cur.id);
+  // 可疑：停課單是別門課的，卻擋住了這門課
+  if(sus.length)h+=`<div class="rec-warn">⚠️ 有 ${sus.length} 堂不會出現在行事曆，原因可能不是你要的：<br>${grp(sus)}`+(can?`<br><button class="btn bs bxs" style="margin-top:4px" onclick="showRecAnyway('${r.id}')">讓這門課照常顯示</button>`:'')+`</div>`;
+  // 一般：這門課自己的停課、代課、假日
+  if(norm.length)h+=`<div class="rec-warn" style="color:var(--muted)">接下來有 ${norm.length} 堂不上：<br>${grp(norm)}`+(can&&norm.some(x=>x.fix)?`　<a href="javascript:showRecAnyway('${r.id}')" style="color:var(--blue)">不是這門課的停課？</a>`:'')+`</div>`;
+  return h;
+}
+// 把舊停課單和這門課「脫鉤」：停課單保留，但不再套用到這門課
+async function unhookRec(recId,rec){
+  const r=rec||S.recurring.find(x=>x.id===recId);if(!r)return 0;
+  let n=0;
+  for(const q of S.requests){
+    if(q.tid!==r.tid||q.status==='rejected'||!['cancel','adjust'].includes(q.type))continue;
+    let hit=false;
+    const sessions=(q.sessions||[]).map(s=>{
+      if(s.cid||s.start!==r.start||!recOnDate(r,s.date)||(s.xcid||[]).includes(recId))return s;
+      hit=true;n++;return {...s,xcid:[...(s.xcid||[]),recId]};
+    });
+    if(hit)await fsUpdate('requests',q.id,{sessions});
+  }
+  return n;
+}
+async function showRecAnyway(recId){
+  const r=S.recurring.find(x=>x.id===recId);if(!r||!(isAdm()||r.tid===cur.id))return;
+  if(!confirm('確定這些停課單不是針對「'+cLabel(r)+'」？\n\n按確定後，這門課在這些日期會照常顯示。停課單本身會保留，仍然適用於原本那門課。'))return;
+  const n=await unhookRec(recId);
+  await logHistory('course','解除舊停課單對「'+cLabel(r)+'」的影響（'+n+' 堂）',cur.id);
+  toast('✅ 已處理，這門課會照常顯示',true);
+}
+// 新增常態課前先檢查：會不會被舊的停課單擋住
+function preCheckRec(rec){
+  const d=recDiag({...rec,id:null}),fix=d.hidden.filter(x=>x.fix);
+  if(!fix.length)return false;
+  return confirm('提醒：這位老師在同一個時段有已核准的停課單（'+fix.slice(0,4).map(x=>x.ds.slice(5).replace('-','/')).join('、')+(fix.length>4?' 等 '+fix.length+' 堂':'')+'）。\n那些停課單是用時間比對的，所以新課在這幾天不會出現在行事曆上。\n\n・按「確定」：新課照常顯示（停課單只適用原本的課）\n・按「取消」：新課在這幾天也停課');
+}
+window.showRecAnyway=showRecAnyway;
 
 // ── 防連點：儲存／送出類的按鈕 0.8 秒內只算一次 ──
 document.addEventListener('click',e=>{
@@ -2150,7 +2245,7 @@ async function applyTeacherChange(src,id,date,newTid,scope,fees){
     await fsUpdate('recurring',id,{tid:newTid,...fees});
   }else if(scope==='single'){
     // 單堂：原課該日停課＋新老師一堂點狀課
-    await fsAdd('requests',{tid:r.tid,type:'cancel',status:'approved',note:'換老師：改由 '+tn(newTid)+' 授課',sessions:[{date,...base}],takers:{},at:new Date().toISOString()});
+    await fsAdd('requests',{tid:r.tid,type:'cancel',status:'approved',note:'換老師：改由 '+tn(newTid)+' 授課',sessions:[{date,...base,cid:id}],takers:{},at:new Date().toISOString()});
     await fsAdd('spots',{tid:newTid,date,...base,...fees});
   }else{
     // 往後全部：原課到前一天為止，新老師從這天起接手
@@ -2281,7 +2376,7 @@ function renderSchRecList(){
   let rs=S.recurring.filter(r=>!fid||r.tid===fid).sort((a,b)=>a.wd-b.wd||a.start.localeCompare(b.start));
   if(!rs.length){el.innerHTML='<div class="empty" style="padding:16px"><div class="ei">📅</div>尚無常態課程</div>';return;}
   let rows='';
-  rs.forEach(r=>{rows+=`<tr><td style="font-weight:500">${tn(r.tid)}</td><td><span class="badge bblue">${freqL[r.freq||'weekly']}${wl[r.wd]}</span></td><td>${r.start}–${r.end}</td><td>${r.dept} ${r.branch}</td><td>${r.grade}</td><td style="font-size:.71rem;color:var(--muted)">${r.from||'—'} ~ ${r.to||'持續'}</td><td style="display:flex;gap:4px;padding:7px 4px"><button class="btn bg bxs" onclick="adminEditRec('${r.id}')">✏️</button><button class="btn bdel bxs" onclick="confirmDelRec('${r.id}')">刪</button></td></tr>`;});
+  rs.forEach(r=>{rows+=`<tr><td style="font-weight:500">${tn(r.tid)}</td><td><span class="badge bblue">${freqL[r.freq||'weekly']}${wl[r.wd]}</span></td><td>${r.start}–${r.end}</td><td>${r.dept} ${r.branch}</td><td>${r.grade}</td><td style="font-size:.71rem;color:var(--muted)">${r.from||'—'} ~ ${r.to||'持續'}${recWarnHtml(r)}</td><td style="display:flex;gap:4px;padding:7px 4px"><button class="btn bg bxs" onclick="adminEditRec('${r.id}')">✏️</button><button class="btn bdel bxs" onclick="confirmDelRec('${r.id}')">刪</button></td></tr>`;});
   el.innerHTML=`<table class="tbl"><thead><tr><th>師資</th><th>週期</th><th>時間</th><th>班部+分校</th><th>年段</th><th>生效期間</th><th style="width:80px"></th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 async function confirmDelRec(id){const r=S.recurring.find(x=>x.id===id);if(!r)return;if(!confirm('確定刪除「'+r.dept+r.branch+r.grade+'」常態課程？'))return;await fsDel('recurring',id);await logHistory('course','管理員刪除常態課程：'+r.dept+r.branch+r.grade,ADMIN_ID);toast('已刪除',true);}
@@ -2310,7 +2405,9 @@ async function saveRecurring(){
   if(badTime(document.getElementById('rc-s').value,document.getElementById('rc-e').value,document.getElementById('rc-from').value,document.getElementById('rc-to').value))return;
   {const _r={wd:parseInt(document.getElementById('rc-wd').value),freq,start:document.getElementById('rc-s').value,end:document.getElementById('rc-e').value,from:document.getElementById('rc-from').value||null,to:document.getElementById('rc-to').value||null};
    if(!(await conflictGate(tid,recConflicts(tid,_r),dept+branch+' '+grade)))return;}
-  await fsAdd('recurring',{tid,wd:parseInt(document.getElementById('rc-wd').value),freq,start:document.getElementById('rc-s').value,end:document.getElementById('rc-e').value,dept,branch,grade,fee:parseFloat(document.getElementById('rc-fee').value)||0,ds:getFeeAmount_('rc','ds'),lec:getFeeAmount_('rc','lec'),from:document.getElementById('rc-from').value||null,to:document.getElementById('rc-to').value||null});
+  const _unhook=preCheckRec({tid,wd:parseInt(document.getElementById('rc-wd').value),freq,start:document.getElementById('rc-s').value,end:document.getElementById('rc-e').value,from:document.getElementById('rc-from').value||null,to:document.getElementById('rc-to').value||null,dept,branch,grade});
+  const _nid=await fsAdd('recurring',{tid,wd:parseInt(document.getElementById('rc-wd').value),freq,start:document.getElementById('rc-s').value,end:document.getElementById('rc-e').value,dept,branch,grade,fee:parseFloat(document.getElementById('rc-fee').value)||0,ds:getFeeAmount_('rc','ds'),lec:getFeeAmount_('rc','lec'),from:document.getElementById('rc-from').value||null,to:document.getElementById('rc-to').value||null});
+  if(_unhook&&_nid)await unhookRec(_nid,{tid,wd:parseInt(document.getElementById('rc-wd').value),freq,start:document.getElementById('rc-s').value,from:document.getElementById('rc-from').value||null,to:document.getElementById('rc-to').value||null});
   await logHistory('course','新增常態課程：'+dept+branch+grade,cur.id);
   ['rc-dept','rc-branch','rc-grade','rc-from','rc-to','rc-fee','rc-ds','rc-lec'].forEach(id=>document.getElementById(id).value='');
   toast('常態課程已新增',true);
@@ -2320,7 +2417,7 @@ function renderRecList(){
   if(!rs.length){el.innerHTML='<div class="empty"><div class="ei">📅</div>尚無常態課程</div>';return;}
   const wl=['日','一','二','三','四','五','六'],freqL={weekly:'每週',biweekly:'隔週',monthly:'每月'};
   let rows='';
-  rs.forEach(r=>{rows+=`<tr><td>${wl[r.wd]}</td><td><span class="badge bblue">${freqL[r.freq||'weekly']}</span></td><td>${r.start}–${r.end}</td><td>${r.dept} ${r.branch}</td><td>${r.grade}</td><td style="font-size:.71rem;color:var(--muted)">${r.from||'—'} ~ ${r.to||'持續'}</td><td style="display:flex;gap:4px"><button class="btn bg bxs" onclick="openEditRecModal('${r.id}')">✏️</button><button class="btn bdel bxs" onclick="delRecurring('${r.id}')">刪</button></td></tr>`;});
+  rs.forEach(r=>{rows+=`<tr><td>${wl[r.wd]}</td><td><span class="badge bblue">${freqL[r.freq||'weekly']}</span></td><td>${r.start}–${r.end}</td><td>${r.dept} ${r.branch}</td><td>${r.grade}</td><td style="font-size:.71rem;color:var(--muted)">${r.from||'—'} ~ ${r.to||'持續'}${recWarnHtml(r)}</td><td style="display:flex;gap:4px"><button class="btn bg bxs" onclick="openEditRecModal('${r.id}')">✏️</button><button class="btn bdel bxs" onclick="delRecurring('${r.id}')">刪</button></td></tr>`;});
   el.innerHTML='<table class="tbl"><thead><tr><th>星期</th><th>頻率</th><th>時間</th><th>班部+分校</th><th>年段</th><th>生效期間</th><th style="width:80px"></th></tr></thead><tbody>'+rows+'</tbody></table>';
 }
 async function delRecurring(id){const r=S.recurring.find(x=>x.id===id);if(!confirm('確定刪除此常態課程？'))return;await fsDel('recurring',id);if(r)await logHistory('course','刪除常態課程：'+r.dept+r.branch+r.grade,cur.id);}
@@ -2438,7 +2535,7 @@ function renderMyCourses(){
     const[y,m]=mv.split('-').map(Number),days=new Date(y,m,0).getDate();
     dateRange(mv+'-01',mv+'-'+String(days).padStart(2,'0')).forEach(ds=>{
       rawInstances(ds,tids).forEach(x=>{
-        const st=sessState(x.tid,ds,x.start);
+        const st=sessState(x.tid,ds,x.start,x.id);
         if(st.st==='cancel'||st.st==='taken')return;
         if(mcMatch(x))rows.push({...x,src:x.src==='course'?'admin':x.src,_st:st});
       });
@@ -2507,7 +2604,7 @@ function renderMyCal(el,tid){
     const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
     let h='<div class="mgrid">';['日','一','二','三','四','五','六'].forEach(d=>h+=`<div class="mdn">${d}</div>`);
     for(let i=0;i<first;i++)h+='<div class="mc emp"></div>';
-    for(let d=1;d<=days;d++){const ds=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');const evs=getMyCourseEvents(tid,ds);let chips=evs.slice(0,3).map(ev=>`<div class="chip ${ev.src==='rec'?'c-rec':'c-reg'}">${ev.dept}${ev.branch}</div>`).join('');if(evs.length>3)chips+=`<div class="chip c-pend">+${evs.length-3}</div>`;h+=`<div class="mc ${evs.length?'hev':''}" style="min-height:60px"><div class="mdt">${d}</div>${chips}</div>`;}
+    for(let d=1;d<=days;d++){const ds=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');const evs=getMyCourseEvents(tid,ds);let chips=evs.slice(0,3).map(ev=>`<div class="chip ${ev.src==='rec'?'c-rec':'c-reg'}">${ev.dept}${ev.branch}</div>`).join('');if(evs.length>3)chips+=`<div class="chip c-pend">+${evs.length-3}</div>`;h+=`<div class="mc ${evs.length?'hev':''}${brkTag(ds)?' brk':''}" style="min-height:60px"><div class="mdt">${d}</div>${chips}</div>`;}
     h+='</div>';el.innerHTML=h;
   }else if(mcCalMode==='year'){
     const y=now.getFullYear()+mcCalOffset;
@@ -2594,6 +2691,7 @@ async function submitLeave(){
     if(!date){toast('請填寫堂次日期');return;}
     if(!dept||!branch||!grade){toast('請填寫班部、分校、年段');return;}
     const _s={date,start,end,dept,branch,grade};
+    if(b.dataset.cid&&b.dataset.cdate===date&&b.dataset.cstart===start)_s.cid=b.dataset.cid; // 記住是哪一門課
     if(document.getElementById('lv-type').value==='adjust'){
       const nd=b.querySelector('.nd')?.value||'',ns=b.querySelector('.ns')?.value||'',ne=b.querySelector('.ne')?.value||'';
       if(!nd){toast('請填寫調課後的新日期');return;}
@@ -2750,7 +2848,7 @@ function getEventsForDate(ds){
   const viewer=cur?cur.id:ADMIN_ID,events=[],covered=new Set();
   rawInstances(ds).forEach(x=>{
     if(!canSee(viewer,x.tid))return;
-    const st=sessState(x.tid,ds,x.start);
+    const st=sessState(x.tid,ds,x.start,x.id);
     if(st.st==='cancel')return;
     if(st.st==='taken')return; // 已交給代課老師：原老師不再顯示
     const base={label:`${x.dept} ${x.branch} ${x.grade}`,tid:x.tid,start:x.start,end:x.end,srcId:x.id,srcCol:x.srcCol};
@@ -2792,7 +2890,7 @@ function renderMonth(){
   const first=new Date(calY,calM,1).getDay(),days=new Date(calY,calM+1,0).getDate();
   let h='<div class="mgrid">';DZ.forEach(d=>h+=`<div class="mdn">${d}</div>`);
   for(let i=0;i<first;i++)h+='<div class="mc emp"></div>';
-  for(let d=1;d<=days;d++){const ds=calY+'-'+String(calM+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),isT=now.getFullYear()===calY&&now.getMonth()===calM&&now.getDate()===d,evs=getEventsForDate(ds),hasEv=evs.length>0;let chips=evs.slice(0,4).map(ev=>{const cl=({reg:'c-reg',rec:'c-rec',spot:'c-reg',pend:'c-pend',ok:'c-ok',take:'c-take'}[ev.type]||'c-reg')+(ev.type==='ok'&&isUrgentSub(ds)?' urgent':'');const own=cur&&ev.tid===cur.id;return`<div class="chip ${cl}" style="${own?'font-weight:700;border-left:2px solid var(--blue);padding-left:3px':'opacity:.75'}">${own?'':'<span style="font-size:.6em;opacity:.6">'+tn(ev.tid)+'：</span>'}${own?ev.label:ev.label}</div>`;}).join('');if(evs.length>4)chips+=`<div class="chip c-pend">+${evs.length-4}</div>`;h+=`<div class="mc ${isT?'tod':''} ${hasEv?'hev':''}" ${hasEv?`onclick="showDay('${ds}')"`:''}><div class="mdt${holTag(ds)?' holi':''}">${d}${holLabel(ds)}</div>${chips}</div>`;}
+  for(let d=1;d<=days;d++){const ds=calY+'-'+String(calM+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),isT=now.getFullYear()===calY&&now.getMonth()===calM&&now.getDate()===d,evs=getEventsForDate(ds),hasEv=evs.length>0;let chips=evs.slice(0,4).map(ev=>{const cl=({reg:'c-reg',rec:'c-rec',spot:'c-reg',pend:'c-pend',ok:'c-ok',take:'c-take'}[ev.type]||'c-reg')+(ev.type==='ok'&&isUrgentSub(ds)?' urgent':'');const own=cur&&ev.tid===cur.id;return`<div class="chip ${cl}" style="${own?'font-weight:700;border-left:2px solid var(--blue);padding-left:3px':'opacity:.75'}">${own?'':'<span style="font-size:.6em;opacity:.6">'+tn(ev.tid)+'：</span>'}${own?ev.label:ev.label}</div>`;}).join('');if(evs.length>4)chips+=`<div class="chip c-pend">+${evs.length-4}</div>`;h+=`<div class="mc ${isT?'tod':''} ${hasEv?'hev':''}${brkTag(ds)?' brk':''}" ${hasEv?`onclick="showDay('${ds}')"`:''}><div class="mdt${holTag(ds)?' holi':''}">${d}${holLabel(ds)}</div>${chips}</div>`;}
   h+='</div>';document.getElementById('cal-body').innerHTML=h;
 }
 function renderWeek(){
@@ -3536,7 +3634,7 @@ function renderNcCal(){
     const cellClick = evs.length>0
       ? `ncDayPicker('${ds}')`
       : `openNcCalDay('${ds}')`;
-    h+=`<div class="mc ${isToday?'tod':''}"
+    h+=`<div class="mc ${isToday?'tod':''}${brkTag(ds)?' brk':''}"
       style="cursor:pointer;min-height:62px;position:relative;overflow:hidden"
       onclick="${cellClick}">
       <div class="mdt" style="display:flex;justify-content:space-between;align-items:center">
@@ -3692,7 +3790,9 @@ async function saveNcQuickAdd(){
     const wd=new Date(date).getDay();
     const from=document.getElementById('qa-from').value||date;
     const to=document.getElementById('qa-to').value||null;
-    await fsAdd('recurring',{tid:ncTid(),wd,freq:'weekly',start,end,dept,branch,grade,fee,ds:ds2,lec,from,to});
+    const _uh=preCheckRec({tid:ncTid(),wd,freq:'weekly',start,end,from,to,dept,branch,grade});
+    const _nid=await fsAdd('recurring',{tid:ncTid(),wd,freq:'weekly',start,end,dept,branch,grade,fee,ds:ds2,lec,from,to});
+    if(_uh&&_nid)await unhookRec(_nid,{tid:ncTid(),wd,freq:'weekly',start,from,to});
     toast('✅ 常態課程已新增',true);
   } else {
     await fsAdd('spots',{tid:ncTid(),date,start,end,dept,branch,grade,fee,ds:ds2,lec});
@@ -3798,7 +3898,7 @@ function liveMonthRows(tid,dates){
   const rows=[];
   dates.forEach(ds=>{
     const _push=(x,src)=>{
-      const st=sessStatus(tid,ds,x.start);
+      const st=sessStatus(tid,ds,x.start,x.id);
       if(st==='cancel'||st==='free')return;
       if(st==='charge'){rows.push({date:ds,dept:x.dept,branch:x.branch,grade:x.grade+'〔請假抽成〕',start:x.start,end:x.end,fee:0,ds:x.ds||0,lec:x.lec||0,src,charge:true});return;}
       rows.push({id:x.id,date:ds,dept:x.dept,branch:x.branch,grade:x.grade,start:x.start,end:x.end,fee:x.fee||0,ds:x.ds||0,lec:x.lec||0,src});
@@ -4982,6 +5082,7 @@ function selectLeaveCourse(idx, tid){
       const dInp = b.querySelector('.sd'); if(dInp) dInp.value=c.date;
       const sInp = b.querySelector('.ss'); if(sInp) sInp.value=c.start;
       const eInp = b.querySelector('.se'); if(eInp) eInp.value=c.end;
+      b.dataset.cid=c.id||'';b.dataset.cdate=c.date;b.dataset.cstart=c.start;
       const nsI=b.querySelector('.ns'),neI=b.querySelector('.ne'),ndI=b.querySelector('.nd');if(nsI)nsI.value=c.start;if(neI)neI.value=c.end;if(ndI)ndI.value='';
       const deptInp = b.querySelector('.sdept'); if(deptInp) deptInp.value=c.dept;
       const brInp = b.querySelector('.sbranch'); if(brInp) brInp.value=c.branch;
@@ -5246,11 +5347,17 @@ function rawInstances(ds,tids){
   return out.sort((a,b)=>(a.start||'').localeCompare(b.start||''));
 }
 // 找出某堂課對應的申請（已核准優先，其次審核中；退回與轉讓不算）
-function findSessReq(tid,ds,start){
+function sessMatch(s,ds,start,cid){
+  if(s.date!==ds||s.start!==start)return false;
+  if(!cid)return true;
+  if(s.cid)return s.cid===cid;            // 新申請單：有記是哪一門課
+  return !(s.xcid||[]).includes(cid);      // 舊申請單：只能比時間，除非已手動解除
+}
+function findSessReq(tid,ds,start,cid){
   let best=null;
   for(const r of (S.requests||[])){
     if(r.tid!==tid||r.status==='rejected'||r.type==='transfer')continue;
-    const si=(r.sessions||[]).findIndex(s=>s.date===ds&&s.start===start);
+    const si=(r.sessions||[]).findIndex(s=>sessMatch(s,ds,start,cid));
     if(si<0)continue;
     if(r.status==='approved')return {req:r,si};
     if(!best)best={req:r,si};
@@ -5258,8 +5365,8 @@ function findSessReq(tid,ds,start){
   return best;
 }
 // 狀態：cancel 已停課｜cancelPend 停課審核中｜pend 請假審核中｜ok 核准待代課｜taken 已有人代課｜null 正常
-function sessState(tid,ds,start){
-  const f=findSessReq(tid,ds,start);if(!f)return {st:null};
+function sessState(tid,ds,start,cid){
+  const f=findSessReq(tid,ds,start,cid);if(!f)return {st:null};
   const {req,si}=f;
   if(req.type==='cancel'||req.type==='adjust')return {st:req.status==='approved'?'cancel':'cancelPend',req,si};
   if(req.status!=='approved')return {st:'pend',req,si};
@@ -5268,21 +5375,21 @@ function sessState(tid,ds,start){
 }
 // 某師資某天「實際要上」的課（排除已停課、已交給代課老師）
 function liveInstances(ds,tids){
-  return rawInstances(ds,tids).filter(x=>{const st=sessState(x.tid,ds,x.start).st;return st!=='cancel'&&st!=='taken';});
+  return rawInstances(ds,tids).filter(x=>{const st=sessState(x.tid,ds,x.start,x.id).st;return st!=='cancel'&&st!=='taken';});
 }
 function dateRange(from,to){const out=[];let d=parseLocalDate(from);const e=parseLocalDate(to);while(d<=e){out.push(d.ymd());d.setDate(d.getDate()+1);}return out;}
 
-function sessStatus(tid,ds,start){
+function sessStatus(tid,ds,start,cid){
   for(const r of (S.requests||[])){
     if(r.status!=='approved'||r.tid!==tid)continue;
-    if(!r.sessions.some(s=>s.date===ds&&s.start===start))continue;
+    if(!r.sessions.some(s=>sessMatch(s,ds,start,cid)))continue;
     if(r.type==='cancel'||r.type==='adjust')return 'cancel';
     if(r.type==='leave')return (r.official||r.useFree)?'free':'charge';
   }
   return null;
 }
 function expPush(rows,ds,x){
-  const st=sessStatus(x.tid,ds,x.start);
+  const st=sessStatus(x.tid,ds,x.start,x.id);
   if(st==='cancel'||st==='free')return;
   if(st==='charge'){rows.push([0,ds,tn(x.tid),x.dept+x.branch,x.grade,x.start+'–'+x.end,0,x.ds||0,x.lec||0,'請假抽成（未上課）']);return;}
   rows.push([0,ds,tn(x.tid),x.dept+x.branch,x.grade,x.start+'–'+x.end,x.fee||0,x.ds||0,x.lec||0,x.isSub?'代課':'']);
