@@ -120,10 +120,11 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
 .hol{display:inline-block;max-width:100%;margin-left:4px;padding:0 5px;border-radius:8px;background:var(--rbg);color:var(--red);font-size:.6rem;font-weight:600;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;}
 .hol.off{background:var(--red);color:#fff;}
 .hol.brk{background:#e0f2fe;color:#0369a1;}
+.hol.exam{background:#f59e0b;color:#fff;}
 .mc.brk{background:#f0f9ff;}
 .mc.brk.tod{background:#e0f2fe;}
 .mdt.holi{color:var(--red);font-weight:700;}
-th .hol{background:rgba(255,255,255,.92);}th .hol.off{background:#ef4444;color:#fff;}th .hol.brk{background:#e0f2fe;color:#0369a1;}
+th .hol{background:rgba(255,255,255,.92);}th .hol.off{background:#ef4444;color:#fff;}th .hol.brk{background:#e0f2fe;color:#0369a1;}th .hol.exam{background:#f59e0b;color:#fff;}
 
 /* ── 首頁 ── */
 .hm-hello{font-size:1rem;font-weight:600;color:var(--navy);margin-bottom:12px;}
@@ -315,7 +316,7 @@ th .hol{background:rgba(255,255,255,.92);}th .hol.off{background:#ef4444;color:#
     <div class="sb-ftxt"><span class="sync-dot" id="sync-dot"></span>易學國文</div>
     <button class="logout-btn" onclick="doLogout()">登出</button>
   </div>
-  <div style="font-size:.54rem;color:rgba(255,255,255,.15);text-align:center;padding:6px 0 10px;letter-spacing:.5px;border-top:1px solid rgba(255,255,255,.05)">最後維護：2026/12/10　v121</div>
+  <div style="font-size:.54rem;color:rgba(255,255,255,.15);text-align:center;padding:6px 0 10px;letter-spacing:.5px;border-top:1px solid rgba(255,255,255,.05)">最後維護：2026/12/10　v125</div>
 </nav>
 <div class="mob-nav" id="mob-nav"></div>
 <div id="mob-sb-overlay" onclick="toggleMobSidebar()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:900"></div>
@@ -993,6 +994,23 @@ th .hol{background:rgba(255,255,255,.92);}th .hol.off{background:#ef4444;color:#
 </div>
 <div class="fg" id="exp-custom-row" style="display:none;margin-bottom:8px"><label>選擇月份</label><input type="month" id="exp-month" onchange="renderExpConfirm()"></div>
 <div class="fg"><label>篩選班系（選填，留空則匯出全部）</label><input type="text" id="exp-branch" placeholder="例：文城、自強、北聯…"></div>
+<div class="fg" id="exp-fmt-row" style="display:none;margin-top:8px"><label>格式</label>
+  <select id="exp-fmt" onchange="expFmtChange()">
+    <option value="std">原本的段數表（每堂一列，含鐘點／派師／講義三欄）</option>
+    <option value="stmt">班部對帳單（依老師分組、合併成一張表）</option>
+  </select>
+</div>
+<div id="exp-stmt-opts" style="display:none;margin-top:8px;padding:10px 12px;border:1.5px solid var(--bdr);border-radius:9px;background:var(--bg2)">
+  <div class="gr g2" style="margin-bottom:6px">
+    <div class="fg"><label>「鐘點費」欄要放什麼金額</label><select id="exp-amt"><option value="fee">老師的鐘點費</option><option value="total">鐘點＋派師＋講義</option></select></div>
+    <div class="fg"><label>同一位老師的排列</label><select id="exp-sort"><option value="class">先依班部、再依日期</option><option value="date">只依日期</option></select></div>
+  </div>
+  <div class="gr g2" style="margin-bottom:0">
+    <div class="fg"><label>你自己在表上的名稱</label><input type="text" id="exp-aname" placeholder="易修"></div>
+    <div class="fg"><label>你的本名</label><input type="text" id="exp-areal" placeholder="選填"></div>
+  </div>
+  <div style="font-size:.7rem;color:var(--muted);margin-top:6px;line-height:1.6">欄位：總段、堂次、師資、本名、日期、班部、對象、鐘點費、備註，最後一列是總計。代課會自動寫「代某某」。本名已依師資介紹頁內建，要改的話到「師資管理 → 編輯」填。</div>
+</div>
 <div id="exp-confirm" style="margin-top:10px"></div></div><div class="mf"><button class="btn bg" onclick="closeOv('ov-export')">取消</button><button class="btn bn" id="exp-go" onclick="doExport()">匯出 Excel</button></div></div></div>
 
 <div class="ov" id="ov-pubdays"><div class="modal" style="max-width:560px">
@@ -1009,7 +1027,7 @@ th .hol{background:rgba(255,255,255,.92);}th .hol.off{background:#ef4444;color:#
     <div id="pd-list" style="border:1px solid var(--bdr);border-radius:8px;max-height:180px;overflow:auto"></div>
     <div style="font-size:.76rem;font-weight:600;color:var(--navy);margin:16px 0 6px">內建的國定假日（只做標示，不會自動停課）</div>
     <div id="pd-nat" style="border:1px solid var(--bdr);border-radius:8px;max-height:180px;overflow:auto"></div>
-    <div style="font-size:.76rem;font-weight:600;color:var(--navy);margin:16px 0 6px">中小學寒暑假（只做標示）</div>
+    <div style="font-size:.76rem;font-weight:600;color:var(--navy);margin:16px 0 6px">寒暑假與升學大考（只做標示）</div>
     <div id="pd-brk" style="border:1px solid var(--bdr);border-radius:8px"></div>
     <div class="notice" style="margin:10px 0 0">國定假日當天如果補習班也不上課，請在上面新增一筆同日期的假日並勾選「全體停課」。</div>
   </div>
@@ -1882,6 +1900,13 @@ const SCHOOL_BREAKS=[
   {name:'暑假',from:'2027-07-01',to:'2027-08-29'} // 暑假結束日為預估，116 學年度公告後需確認
 ];
 function brkTag(ds){return SCHOOL_BREAKS.find(b=>ds>=b.from&&ds<=b.to)||null;}
+// 升學大考（依大考中心、教育部公告）。只做標示。
+const EXAM_DAYS=[
+  {name:'學測',from:'2027-01-22',to:'2027-01-24'},
+  {name:'統測',from:'2027-04-24',to:'2027-04-25'}, // 日期取自整理資料，未直接對到簡章原文
+  {name:'會考',from:'2027-05-15',to:'2027-05-16'}
+];
+function examTag(ds){return EXAM_DAYS.find(b=>ds>=b.from&&ds<=b.to)||null;}
 // 某一天的假日資訊：自訂（管理員設定）優先，其次國定假日。closed＝全體停課
 function holTag(ds){
   const c=(S.holidays||[]).filter(h=>h.scope==='all'&&!h.recId&&ds>=h.from&&ds<=(h.to||h.from));
@@ -1891,10 +1916,12 @@ function holTag(ds){
 // 標籤：有節日或自訂假日時顯示它；沒有但在寒暑假期間時顯示「寒假／暑假」
 function holLabel(ds){
   const t=holTag(ds),b=brkTag(ds);
-  if(t)return `<span class="hol${t.closed?' off':''}" title="${esc(t.name)}${t.closed?'（全體停課）':''}${b?'・'+b.name:''}">${esc(t.name)}${t.closed?'・停課':''}</span>`;
+  if(t)return `<span class="hol${t.closed?' off':''}" title="${esc(t.name)}${t.closed?'（全體停課）':''}${b?'・'+b.name:''}">${esc(t.name)}${t.closed?'・停課':''}</span>`+(examTag(ds)?`<span class="hol exam">${examTag(ds).name}</span>`:'');
+  const x=examTag(ds);
+  if(x)return `<span class="hol exam" title="${x.name}（${x.from.slice(5).replace('-','/')}～${x.to.slice(5).replace('-','/')}）${b?'・'+b.name:''}">${x.name}</span>`;
   return b?`<span class="hol brk" title="中小學${b.name}（${b.from.slice(5).replace('-','/')}～${b.to.slice(5).replace('-','/')}）">${b.name}</span>`:'';
 }
-function holText(ds){const t=holTag(ds),b=brkTag(ds);return (t?'　'+t.name+(t.closed?'（全體停課）':''):'')+(b?'　'+b.name:'');}
+function holText(ds){const t=holTag(ds),b=brkTag(ds),x=examTag(ds);return (t?'　'+t.name+(t.closed?'（全體停課）':''):'')+(x?'　'+x.name:'')+(b?'　'+b.name:'');}
 function openPubDays(){
   if(!isAdm())return;
   ['pd-name','pd-from','pd-to'].forEach(i=>document.getElementById(i).value='');document.getElementById('pd-closed').checked=false;
@@ -1904,7 +1931,7 @@ function renderPubDays(){
   const today=new Date().ymd();
   const mine=(S.holidays||[]).filter(h=>h.scope==='all'&&!h.recId).sort((a,b)=>a.from.localeCompare(b.from));
   document.getElementById('pd-list').innerHTML=mine.length?mine.map(h=>`<div class="hm-row"><div class="hm-time" style="min-width:150px">${h.from}${h.to&&h.to!==h.from?' ～ '+h.to:''}</div><div class="hm-main">${esc(h.name||'（未命名）')}</div>${h.mark?'<span class="badge bp">只標示</span>':'<span class="badge urg">全體停課</span>'}<button class="btn bdel bxs" onclick="delPubDay('${h.id}')">刪除</button></div>`).join(''):hmEmpty('還沒有自訂假日');
-  document.getElementById('pd-brk').innerHTML=SCHOOL_BREAKS.filter(b=>b.to>=today).map(b=>`<div class="hm-row" style="padding:6px 14px"><div class="hm-time" style="min-width:150px">${b.from} ～ ${b.to}</div><div class="hm-main">${b.name}（國小、國中、高中）</div></div>`).join('')||hmEmpty('內建的寒暑假日期已經用完，需要更新');
+  document.getElementById('pd-brk').innerHTML=SCHOOL_BREAKS.filter(b=>b.to>=today).map(b=>`<div class="hm-row" style="padding:6px 14px"><div class="hm-time" style="min-width:150px">${b.from} ～ ${b.to}</div><div class="hm-main">${b.name}（國小、國中、高中）</div></div>`).join('')+EXAM_DAYS.filter(b=>b.to>=today).map(b=>`<div class="hm-row" style="padding:6px 14px"><div class="hm-time" style="min-width:150px">${b.from} ～ ${b.to}</div><div class="hm-main">${b.name}</div></div>`).join('')||hmEmpty('內建的日期已經用完，需要更新');
   const nat=Object.keys(PUB_HOLIDAYS).filter(d=>d>=today).sort();
   document.getElementById('pd-nat').innerHTML=nat.length?nat.map(d=>`<div class="hm-row" style="padding:6px 14px"><div class="hm-time">${dLabel(d)}</div><div class="hm-main">${PUB_HOLIDAYS[d]}</div><span style="font-size:.68rem;color:var(--muted)">${d.slice(0,4)}</span></div>`).join(''):hmEmpty('內建的國定假日已經用完，請自行新增或通知更新');
 }
@@ -2137,6 +2164,108 @@ function preCheckRec(rec){
 }
 window.showRecAnyway=showRecAnyway;
 
+
+// ══════════ v122：班部對帳單（依老師分組、合併成一張表）══════════
+// 本名對照（依師資介紹頁）。師資管理裡有填本名時，以填的為準。
+const REAL_NAMES={'易修':'蔡易修','易安':'鄧安廷','易翔':'連韋翔','易婷':'高郁婷','易達':'謝旻倫','易玹':'毛若璇','易陞':'謝雲陞','易凌':'梁霖凱','易智':'李睿','易晉':'楊淨崴','易涵':'王霈涵','易湘':'張怡琪','易恩':'李恆誼','易暄':'賴識涵','易芋':'賴芋孜','易榆':'魏芷榆'};
+function realNameOf(t){return (t&&t.realName)||(t&&REAL_NAMES[t.name])||'';}
+function stmtOpts(){
+  let o={};try{o=JSON.parse(localStorage.getItem('yk_stmt')||'{}');}catch(e){}
+  return {amt:o.amt||'fee',sort:o.sort||'class',aname:o.aname||'易修',areal:o.areal||'蔡易修'};
+}
+function expFmtChange(){
+  const row=document.getElementById('exp-fmt-row');if(!row)return;
+  row.style.display=isAdm()?'block':'none';
+  const stmt=isAdm()&&document.getElementById('exp-fmt').value==='stmt';
+  document.getElementById('exp-stmt-opts').style.display=stmt?'block':'none';
+  document.getElementById('exp-go').textContent=stmt?'匯出對帳單':'匯出 Excel';
+  if(stmt){const o=stmtOpts();document.getElementById('exp-amt').value=o.amt;document.getElementById('exp-sort').value=o.sort;document.getElementById('exp-aname').value=o.aname;document.getElementById('exp-areal').value=o.areal;}
+}
+// 整理資料：回傳 [{name,real,rows:[{date,cls,grade,amt,note}]}]
+function stmtData(tid,from,to,kw,opt){
+  const match=(d,b)=>!kw||(d+b).toLowerCase().includes(kw);
+  const disp=t=>t===ADMIN_ID?opt.aname:tn(t);
+  const real=t=>t===ADMIN_ID?opt.areal:realNameOf(S.teachers.find(x=>x.id===t));
+  const groups=[];
+  (tid?[tid]:allTids()).forEach(t=>{
+    const rows=getMonthCourses(t,null,from,to).filter(r=>!r.charge&&match(r.dept,r.branch)).map(r=>{
+      let amt=opt.amt==='fee'?(r.fee||0):(r.fee||0)+(r.ds||0)+(r.lec||0),note='';
+      const sp=r.src==='spot'&&r.id?S.spots.find(s=>s.id===r.id):null;
+      if(sp&&sp.isSub){
+        const q=S.requests.find(x=>x.id===sp.reqId);
+        if(q){note='代'+disp(q.tid);
+          // 向班部收的金額：代課那堂照原本課程的金額算
+          if(opt.amt!=='fee'){const o=rawInstances(r.date,[q.tid]).find(x=>x.start===r.start);if(o)amt=(o.fee||0)+(o.ds||0)+(o.lec||0);}}
+        else note='代課';
+      }else if(sp&&sp.isAdj)note='調課';
+      return {date:r.date,start:r.start||'',cls:(r.dept||'')+(r.branch||''),grade:r.grade||'',amt,note};
+    });
+    if(!rows.length)return;
+    if(opt.sort==='date')rows.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+    else rows.sort((a,b)=>a.cls.localeCompare(b.cls,'zh-TW-u-co-stroke')||(a.date+a.start).localeCompare(b.date+b.start)); // 先依班部、再依日期
+    groups.push({name:disp(t),real:real(t),rows});
+  });
+  groups.sort((a,b)=>a.name.localeCompare(b.name,'zh-TW-u-co-stroke'));
+  return groups;
+}
+function loadExcelJS(){
+  if(window.ExcelJS)return Promise.resolve(true);
+  const urls=['https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js','https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'];
+  const one=u=>new Promise(res=>{const s=document.createElement('script');s.src=u;s.onload=()=>res(!!window.ExcelJS);s.onerror=()=>res(false);document.head.appendChild(s);setTimeout(()=>res(!!window.ExcelJS),12000);});
+  return one(urls[0]).then(ok=>ok||one(urls[1]));
+}
+function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);}
+async function doExportStmt(){
+  const $=i=>document.getElementById(i);
+  const opt={amt:$('exp-amt').value,sort:$('exp-sort').value,aname:$('exp-aname').value.trim()||'易修',areal:$('exp-areal').value.trim()};
+  try{localStorage.setItem('yk_stmt',JSON.stringify(opt));}catch(e){}
+  const dates=getExportDates($('exp-range').value),from=dates[0],to=dates[dates.length-1];
+  const kwRaw=($('exp-branch').value||'').trim(),groups=stmtData($('exp-t').value,from,to,kwRaw.toLowerCase(),opt);
+  if(!groups.length){toast('這段期間沒有符合的課程');return;}
+  const oneMonth=from.slice(0,7)===to.slice(0,7)&&$('exp-range').value!=='week',mNum=parseInt(from.slice(5,7));
+  const sheetName=oneMonth?mNum+'月份':from.slice(5).replace('-','')+'-'+to.slice(5).replace('-','');
+  const fileName=(oneMonth?mNum+'月份':from+'_'+to+'_')+'易學國文_'+(kwRaw||'全部班部')+'.xlsx';
+  const head=['總段','堂次','師資','本名','日期','班部','對象',opt.amt==='fee'?'鐘點費':'鐘點費','備註'];
+  const btn=$('exp-go');btn.disabled=true;
+  try{
+    const total=groups.reduce((a,g)=>a+g.rows.length,0);
+    if(await loadExcelJS()){
+      const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet(sheetName);
+      ws.columns=[{width:8},{width:8},{width:11},{width:11},{width:13},{width:14},{width:12},{width:11},{width:18}];
+      ws.addRow(head);
+      let n=0,r=2;
+      groups.forEach(g=>{
+        const start=r;
+        g.rows.forEach((x,i)=>{const [y,m,d]=x.date.split('-').map(Number);
+          ws.addRow([++n,i+1,i===0?g.name:null,i===0?g.real:null,new Date(Date.UTC(y,m-1,d)),x.cls,x.grade,x.amt,x.note||null]);r++;});
+        if(r-1>start){ws.mergeCells(start,3,r-1,3);ws.mergeCells(start,4,r-1,4);}
+      });
+      ws.addRow(['總計',null,null,null,null,null,null,{formula:'SUM(H2:H'+(r-1)+')',result:groups.reduce((a,g)=>a+g.rows.reduce((b,x)=>b+x.amt,0),0)},null]);
+      ws.mergeCells(r,1,r,7);
+      const thin={style:'thin',color:{argb:'FF000000'}};
+      ws.eachRow({includeEmpty:true},(row,ri)=>{row.height=20;for(let c=1;c<=9;c++){const cell=row.getCell(c);
+        cell.border={top:thin,left:thin,bottom:thin,right:thin};cell.alignment={horizontal:'center',vertical:'middle',wrapText:c===9};
+        cell.font={size:12,bold:ri===r,name:(c===5||c===8)?'Times New Roman':undefined};
+        if(c===5&&ri>1&&ri<r)cell.numFmt='m"月"d"日"';}});
+      saveBlob(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fileName);
+    }else{
+      // 備援：樣式元件載不到時，用原本的元件輸出（有合併儲存格與加總，但沒有框線與置中）
+      if(typeof XLSX==='undefined'){toast('匯出元件尚未載入，請稍後再試');return;}
+      const aoa=[head],merges=[];let n=0;
+      groups.forEach(g=>{const start=aoa.length;
+        g.rows.forEach((x,i)=>{const [y,m,d]=x.date.split('-').map(Number);aoa.push([++n,i+1,i===0?g.name:'',i===0?g.real:'',{t:'n',v:Date.UTC(y,m-1,d)/86400000+25569,z:'m"月"d"日"'},x.cls,x.grade,x.amt,x.note]);});
+        if(g.rows.length>1){merges.push({s:{r:start,c:2},e:{r:aoa.length-1,c:2}},{s:{r:start,c:3},e:{r:aoa.length-1,c:3}});}});
+      const last=aoa.length;aoa.push(['總計','','','','','','',{t:'n',f:'SUM(H2:H'+last+')'},'']);merges.push({s:{r:last,c:0},e:{r:last,c:6}});
+      const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(aoa);ws['!merges']=merges;ws['!cols']=[{wch:6},{wch:6},{wch:9},{wch:9},{wch:11},{wch:12},{wch:10},{wch:9},{wch:16}];
+      XLSX.utils.book_append_sheet(wb,ws,sheetName);XLSX.writeFile(wb,fileName);
+      toast('已匯出（樣式元件載入失敗，這份沒有框線，內容相同）');closeOv('ov-export');return;
+    }
+    closeOv('ov-export');toast('✅ 對帳單已匯出（'+groups.length+' 位老師、'+total+' 堂）',true);
+  }catch(e){console.error('stmt',e);toast('匯出失敗，請重試');}
+  finally{btn.disabled=false;}
+}
+window.expFmtChange=expFmtChange;
+
 // ── 防連點：儲存／送出類的按鈕 0.8 秒內只算一次 ──
 document.addEventListener('click',e=>{
   const b=e.target.closest?e.target.closest('button[onclick]'):null;if(!b)return;
@@ -2332,9 +2461,9 @@ function renderTeachers(){
 function openAddTeacher(){document.getElementById('nt-name').value='';document.getElementById('nt-note').value='';openOv('ov-teacher');}
 async function doAddTeacher(){const name=document.getElementById('nt-name').value.trim();if(!name){toast('請填寫姓名');return;}await fsAdd('teachers',{name,pw:'',note:document.getElementById('nt-note').value.trim(),perm:{type:'all',ids:[],showHistory:false}});closeOv('ov-teacher');toast('師資已新增',true);}
 let editTeacherId=null;
-function openEditTeacher(id){editTeacherId=id;const t=S.teachers.find(x=>x.id===id);if(!t)return;document.getElementById('et-name').value=t.name||'';document.getElementById('et-note').value=t.note||'';const _sec=document.getElementById('et-secret');if(_sec)_sec.value='';const _q=document.getElementById('et-quota');if(_q)_q.value=quotaOf(t);const _qi=document.getElementById('et-quota-info');if(_qi){_qi.textContent=quotaLabel()+'已使用 '+usedFree(t.id)+' 次';}openOv('ov-edit-teacher');}
+function openEditTeacher(id){editTeacherId=id;const t=S.teachers.find(x=>x.id===id);if(!t)return;document.getElementById('et-name').value=t.name||'';document.getElementById('et-note').value=t.note||'';document.getElementById('et-real').value=realNameOf(t);const _sec=document.getElementById('et-secret');if(_sec)_sec.value='';const _q=document.getElementById('et-quota');if(_q)_q.value=quotaOf(t);const _qi=document.getElementById('et-quota-info');if(_qi){_qi.textContent=quotaLabel()+'已使用 '+usedFree(t.id)+' 次';}openOv('ov-edit-teacher');}
 async function saveEditTeacher(){if(!editTeacherId)return;const name=document.getElementById('et-name').value.trim();const note=document.getElementById('et-note').value.trim();if(!name){toast('請填寫姓名');return;}const secretVal=document.getElementById('et-secret')?.value.trim();
-  const updateData={name,note};
+  const updateData={name,note,realName:document.getElementById('et-real').value.trim()};
   const _qv=parseInt(document.getElementById('et-quota')?.value);if(!isNaN(_qv)&&_qv>=0)updateData.freeQuota=_qv;
   if(secretVal) updateData.secret=secretVal; // 有填才更新驗證碼
   await fsUpdate('teachers',editTeacherId,updateData);
@@ -3471,10 +3600,12 @@ function openExportModal(){
   else{expSel.disabled=false;expSel.value='';}
   document.getElementById('exp-range').value='month';document.getElementById('exp-custom-row').style.display='none';
   document.getElementById('exp-month').value=new Date().ymd().slice(0,7);
+  document.getElementById('exp-fmt').value='std';expFmtChange();
   openOv('ov-export');renderExpConfirm();
 }
 function getExportDates(range){const now=new Date();if(range==='week'){const day=now.getDay(),diff=day===0?-6:1-day,mon=new Date(now);mon.setDate(now.getDate()+diff);return Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d.ymd();});}else if(range==='month'){const y=now.getFullYear(),m=now.getMonth()+1,days=new Date(y,m,0).getDate();return Array.from({length:days},(_,i)=>y+'-'+String(m).padStart(2,'0')+'-'+String(i+1).padStart(2,'0'));}else{const mv=document.getElementById('exp-month').value;if(!mv)return[];const[y,m]=mv.split('-').map(Number),days=new Date(y,m,0).getDate();return Array.from({length:days},(_,i)=>y+'-'+String(m).padStart(2,'0')+'-'+String(i+1).padStart(2,'0'));}}
 function doExport(){
+  if(isAdm()&&document.getElementById('exp-fmt').value==='stmt'){doExportStmt();return;}
   const tid=document.getElementById('exp-t').value; // 空字串 = 全部師資
   {const _m=expMonth();if(!isAdm()&&_m&&['none','changed'].includes(confirmState(cur.id,_m))){toast('請先核對並確認本月課程，再匯出段數表');renderExpConfirm();return;}}
   const range=document.getElementById('exp-range').value,dates=getExportDates(range);
@@ -5596,6 +5727,7 @@ function isHoliday(ds, tid, recId){
     <div class="mb">
       <div class="gr" style="margin-bottom:0">
         <div class="fg"><label>姓名</label><input type="text" id="et-name" placeholder="請輸入姓名" /></div>
+        <div class="fg"><label>本名（選填，用在班部對帳單）</label><input type="text" id="et-real" placeholder="例：王小明" /></div>
         <div class="fg"><label>備注</label><input type="text" id="et-note" placeholder="選填" /></div>
         <div class="fg"><label>個人驗證碼 <span style="font-size:.68rem;color:var(--muted)">（忘記密碼時使用，留空則不變）</span></label><input type="text" id="et-secret" autocomplete="off" placeholder="例：生日、暱稱" /></div>
         <div class="fg"><label>每學年免抽成請假額度（次，7月起算）</label><input type="number" id="et-quota" min="0" value="3" /></div>
