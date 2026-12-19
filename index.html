@@ -116,6 +116,20 @@ hr{border:none;border-top:1px solid var(--bdr);margin:12px 0;}
 
 .rec-warn{margin-top:4px;font-size:.7rem;line-height:1.6;color:var(--red);white-space:normal;min-width:220px;}
 
+/* ── 行事曆：直接新增、複製貼上 ── */
+.cal-add{float:right;font-size:.7rem;color:var(--blue);opacity:.35;cursor:pointer;padding:0 3px;line-height:1.3;}
+.mc:hover .cal-add{opacity:1;}
+.mc.addable{cursor:pointer;}
+td.ov-add{cursor:pointer;position:relative;}
+td.ov-add:hover{background:rgba(37,99,235,.08)!important;}
+td.ov-add:hover::after{content:"＋";position:absolute;right:4px;bottom:2px;font-size:.7rem;color:var(--blue);}
+#pg-cal.pasting td.ov-add:hover::after{content:"貼上";}
+#pg-cal.pasting td.ov-add,#pg-cal.pasting .mc.addable{outline:1px dashed var(--blue2);outline-offset:-2px;}
+tr.ov-me td{background:rgba(250,204,21,.10);}
+tr.ov-me td:first-child{box-shadow:inset 3px 0 0 #eab308;}
+.ov-chip.sel{outline:2px solid var(--blue);outline-offset:1px;}
+#cal-clip{display:none;align-items:center;gap:10px;padding:8px 14px;margin-bottom:10px;border:1.5px dashed var(--blue2);border-radius:9px;background:rgba(37,99,235,.06);font-size:.78rem;color:var(--navy);flex-wrap:wrap;}
+
 /* ── 假日標示 ── */
 .hol{display:inline-block;max-width:100%;margin-left:4px;padding:0 5px;border-radius:8px;background:var(--rbg);color:var(--red);font-size:.6rem;font-weight:600;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;}
 .hol.off{background:var(--red);color:#fff;}
@@ -316,7 +330,7 @@ th .hol{background:rgba(255,255,255,.92);}th .hol.off{background:#ef4444;color:#
     <div class="sb-ftxt"><span class="sync-dot" id="sync-dot"></span>易學國文</div>
     <button class="logout-btn" onclick="doLogout()">登出</button>
   </div>
-  <div style="font-size:.54rem;color:rgba(255,255,255,.15);text-align:center;padding:6px 0 10px;letter-spacing:.5px;border-top:1px solid rgba(255,255,255,.05)">最後維護：2026/12/10　v125</div>
+  <div style="font-size:.54rem;color:rgba(255,255,255,.15);text-align:center;padding:6px 0 10px;letter-spacing:.5px;border-top:1px solid rgba(255,255,255,.05)">最後維護：2026/12/19　v126</div>
 </nav>
 <div class="mob-nav" id="mob-nav"></div>
 <div id="mob-sb-overlay" onclick="toggleMobSidebar()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:900"></div>
@@ -330,6 +344,7 @@ th .hol{background:rgba(255,255,255,.92);}th .hol.off{background:#ef4444;color:#
 
     <div id="pg-home" class="pg" style="display:none"><div id="home-body"></div></div>
     <div id="pg-cal" class="pg" style="display:none">
+      <div id="cal-clip"><span>📋</span><span id="cal-clip-txt"></span><span style="color:var(--muted)">點任一天的空白處貼上（電腦可按 ⌘V／Ctrl+V）</span><button class="btn bg bxs" style="margin-left:auto" onclick="calClipClear()">結束複製</button></div>
       <div class="cal-wrap">
         <div class="cal-bar">
           <div class="cal-nav">
@@ -349,10 +364,10 @@ th .hol{background:rgba(255,255,255,.92);}th .hol.off{background:#ef4444;color:#
             </div>
             <button class="btn bg bsm" onclick="openExportModal()">📊 段數表</button>
             <div class="vtog">
-              <button class="vbtn on" id="vb-m" onclick="setView('month')">月</button>
+              <button class="vbtn on" id="vb-ov" onclick="setView('overview')">總覽</button>
+              <button class="vbtn" id="vb-m" onclick="setView('month')">月</button>
               <button class="vbtn" id="vb-w" onclick="setView('week')">週</button>
               <button class="vbtn" id="vb-d" onclick="setView('day')">日</button>
-            <button class="vbtn" id="vb-ov" onclick="setView('overview')">總覽</button>
             </div>
           </div>
         </div>
@@ -1373,7 +1388,7 @@ function pageInit(p){
   if(p==='report')renderReport();
   if(p==='home')renderHome();
   if(p==='cpw')backupInfo();
-  if(p==='cal'){document.getElementById('hol-btn').style.display=isAdm()?'':'none';renderCal();}
+  if(p==='cal'){document.getElementById('hol-btn').style.display=isAdm()?'':'none';calClipBar();renderCal();}
   if(p==='mycourses'){const mcTsel=document.getElementById('mc-t-sel');if(mcTsel){if(isAdm()){mcTsel.style.display='inline-block';mcTsel.innerHTML='<option value="">— 全部師資 —</option><option value="'+ADMIN_ID+'">易學國文</option>'+S.teachers.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');}else mcTsel.style.display='none';}renderMyCourses();}
   if(p==='newcourse'){ncTidFill();renderRecList();renderSpotList();populateCopyFrom();}
   if(p==='schedule'){schTab(document.querySelector('#pg-schedule .tab'),'rec');}
@@ -1546,7 +1561,7 @@ async function deleteTeacher(id){
 }
 window.deleteTeacher=deleteTeacher;
 // 新增課程頁：老師固定是自己；管理員可選任一位老師（預設自己＝易學國文）
-function ncTid(){if(!isAdm())return cur.id;const el=document.getElementById('nc-tid');return (el&&el.value)||cur.id;}
+function ncTid(){if(!isAdm())return cur.id;if(_qaTid)return _qaTid;const el=document.getElementById('nc-tid');return (el&&el.value)||cur.id;}
 function ncTidFill(){
   const row=document.getElementById('nc-tid-row'),el=document.getElementById('nc-tid');
   row.style.display=isAdm()?'block':'none';if(!isAdm())return;
@@ -2266,6 +2281,73 @@ async function doExportStmt(){
 }
 window.expFmtChange=expFmtChange;
 
+
+// ══════════ v126：行事曆上直接新增、複製／貼上 ══════════
+let _qaTid=null;      // 從行事曆新增時，指定的授課老師
+let _calSel=null;     // 目前選取的課（按一下課程方塊）
+let _calClip=null;    // 已複製的課
+let _calHover=null;   // 滑鼠所在的空格 {ds,tid}
+function canAddFor(tid){return isAdm()||(cur&&tid===cur.id);}
+function evSrc(ev){return ev.c||ev.r||ev.s||{};}
+// 按行事曆的空白處：有複製的課就貼上，否則開新增視窗
+function calAdd(ds,tid){
+  if(!cur)return;
+  tid=tid||cur.id;
+  if(!canAddFor(tid)){toast('只能在自己的課表上新增課程');return;}
+  if(_calClip){calPaste(ds,tid);return;}
+  openNcCalDay(ds);
+  _qaTid=isAdm()?tid:null;
+  const row=document.getElementById('qa-tid-row'),sel=document.getElementById('qa-tid');
+  row.style.display=isAdm()?'block':'none';
+  if(isAdm()){sel.innerHTML=`<option value="${ADMIN_ID}">${esc(tn(ADMIN_ID))}（自己）</option>`+S.teachers.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');sel.value=tid;}
+  document.getElementById('qa-modal-title').textContent='➕ 新增課程';
+  document.getElementById('qa-date-lbl').textContent=tn(tid)+'・'+dLabel(ds);
+}
+function qaTidChange(){_qaTid=document.getElementById('qa-tid').value;document.getElementById('qa-date-lbl').textContent=tn(_qaTid)+'・'+dLabel(document.getElementById('qa-date').value);}
+function calSelect(ev,ds){_calSel={ev,ds};}
+function calCopy(ev,ds){
+  if(!ev)return;
+  if(!isAdm()&&ev.tid!==cur.id){toast('只能複製自己的課');return;}
+  const s=evSrc(ev);
+  _calClip={tid:ev.tid,start:ev.start,end:ev.end,dept:s.dept||'',branch:s.branch||'',grade:s.grade||'',fee:s.fee||0,ds:s.ds||0,lec:s.lec||0,label:ev.label};
+  if(!_calClip.dept){toast('這堂課無法複製');_calClip=null;return;}
+  closeOv('ov-day');calClipBar();toast('📋 已複製：'+ev.label+'，點任一天的空白處貼上',true);
+}
+function calCopyAt(ds,i){const evs=window._dayEvs||[];calCopy(evs[i],ds);}
+function calClipClear(){_calClip=null;calClipBar();}
+function calClipBar(){
+  const bar=document.getElementById('cal-clip');if(!bar)return;
+  bar.style.display=_calClip?'flex':'none';
+  document.getElementById('pg-cal').classList.toggle('pasting',!!_calClip);
+  if(_calClip)document.getElementById('cal-clip-txt').textContent='已複製：'+_calClip.label+'　'+_calClip.start+'–'+_calClip.end;
+}
+async function calPaste(ds,tid){
+  const c=_calClip;if(!c)return;
+  tid=tid||(isAdm()?c.tid:cur.id);
+  if(!canAddFor(tid)){toast('只能貼到自己的課表');return;}
+  if(badTime(c.start,c.end))return;
+  if(liveInstances(ds,[tid]).some(x=>x.start===c.start&&x.end===c.end&&x.dept===c.dept&&x.branch===c.branch&&x.grade===c.grade)){toast('這一天已經有同一堂課了');return;}
+  if(!(await conflictGate(tid,findConflicts(tid,ds,c.start,c.end),c.dept+c.branch+' '+c.grade)))return;
+  await fsAdd('spots',{tid,date:ds,start:c.start,end:c.end,dept:c.dept,branch:c.branch,grade:c.grade,fee:c.fee,ds:c.ds,lec:c.lec});
+  await logHistory('course','複製課程到 '+ds+'：'+c.dept+c.branch+c.grade+'（'+tn(tid)+'）',cur.id);
+  toast('✅ 已貼到 '+dLabel(ds)+'（'+tn(tid)+'）。可以繼續貼到其他天，按 Esc 結束',true);
+}
+// 鍵盤：⌘C／Ctrl+C 複製選取的課，⌘V／Ctrl+V 貼到滑鼠所在的那一格，Esc 取消
+document.addEventListener('keydown',e=>{
+  if(!cur||curPage!=='cal')return;
+  const tag=(e.target.tagName||'').toLowerCase();if(tag==='input'||tag==='textarea'||tag==='select')return;
+  const mod=e.metaKey||e.ctrlKey,k=(e.key||'').toLowerCase();
+  if(mod&&k==='c'&&_calSel){if(String(window.getSelection()||''))return;e.preventDefault();calCopy(_calSel.ev,_calSel.ds);}
+  else if(mod&&k==='v'&&_calClip){
+    if(document.querySelector('.ov.open'))return;
+    e.preventDefault();
+    if(_calHover)calPaste(_calHover.ds,_calHover.tid);else toast('把滑鼠移到要貼上的那一天，再按一次');
+  }else if(k==='escape'&&_calClip&&!document.querySelector('.ov.open'))calClipClear();
+});
+window.calAdd=calAdd;window.qaTidChange=qaTidChange;window.calCopyAt=calCopyAt;window.calClipClear=calClipClear;
+function _calHoverSet(ds){_calHover={ds,tid:null};}
+window._calHoverSet=_calHoverSet;
+
 // ── 防連點：儲存／送出類的按鈕 0.8 秒內只算一次 ──
 document.addEventListener('click',e=>{
   const b=e.target.closest?e.target.closest('button[onclick]'):null;if(!b)return;
@@ -2946,7 +3028,7 @@ async function deleteRequest(id){
 const MZ=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
 const DZ=['日','一','二','三','四','五','六'];
 const SLOTS=[];for(let h=8;h<=22;h++)SLOTS.push(String(h).padStart(2,'0')+':00');
-let calY,calM,calView='month',calWOff=0,calDay=new Date().ymd();
+let calY,calM,calView='overview',calWOff=0,calDay=new Date().ymd();
 function initCal(){const n=new Date();calY=n.getFullYear();calM=n.getMonth();}
 function calStep(d){
   if(calView==='month'){calM+=d;if(calM<0){calM=11;calY--;}if(calM>11){calM=0;calY++;}}
@@ -3019,7 +3101,7 @@ function renderMonth(){
   const first=new Date(calY,calM,1).getDay(),days=new Date(calY,calM+1,0).getDate();
   let h='<div class="mgrid">';DZ.forEach(d=>h+=`<div class="mdn">${d}</div>`);
   for(let i=0;i<first;i++)h+='<div class="mc emp"></div>';
-  for(let d=1;d<=days;d++){const ds=calY+'-'+String(calM+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),isT=now.getFullYear()===calY&&now.getMonth()===calM&&now.getDate()===d,evs=getEventsForDate(ds),hasEv=evs.length>0;let chips=evs.slice(0,4).map(ev=>{const cl=({reg:'c-reg',rec:'c-rec',spot:'c-reg',pend:'c-pend',ok:'c-ok',take:'c-take'}[ev.type]||'c-reg')+(ev.type==='ok'&&isUrgentSub(ds)?' urgent':'');const own=cur&&ev.tid===cur.id;return`<div class="chip ${cl}" style="${own?'font-weight:700;border-left:2px solid var(--blue);padding-left:3px':'opacity:.75'}">${own?'':'<span style="font-size:.6em;opacity:.6">'+tn(ev.tid)+'：</span>'}${own?ev.label:ev.label}</div>`;}).join('');if(evs.length>4)chips+=`<div class="chip c-pend">+${evs.length-4}</div>`;h+=`<div class="mc ${isT?'tod':''} ${hasEv?'hev':''}${brkTag(ds)?' brk':''}" ${hasEv?`onclick="showDay('${ds}')"`:''}><div class="mdt${holTag(ds)?' holi':''}">${d}${holLabel(ds)}</div>${chips}</div>`;}
+  for(let d=1;d<=days;d++){const ds=calY+'-'+String(calM+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),isT=now.getFullYear()===calY&&now.getMonth()===calM&&now.getDate()===d,evs=getEventsForDate(ds),hasEv=evs.length>0;let chips=evs.slice(0,4).map(ev=>{const cl=({reg:'c-reg',rec:'c-rec',spot:'c-reg',pend:'c-pend',ok:'c-ok',take:'c-take'}[ev.type]||'c-reg')+(ev.type==='ok'&&isUrgentSub(ds)?' urgent':'');const own=cur&&ev.tid===cur.id;return`<div class="chip ${cl}" style="${own?'font-weight:700;border-left:2px solid var(--blue);padding-left:3px':'opacity:.75'}">${own?'':'<span style="font-size:.6em;opacity:.6">'+tn(ev.tid)+'：</span>'}${own?ev.label:ev.label}</div>`;}).join('');if(evs.length>4)chips+=`<div class="chip c-pend">+${evs.length-4}</div>`;h+=`<div class="mc ${isT?'tod':''} ${hasEv?'hev':'addable'}${brkTag(ds)?' brk':''}" onmouseenter="_calHoverSet('${ds}')" ${hasEv?`onclick="showDay('${ds}')"`:`onclick="calAdd('${ds}')"`}><div class="mdt${holTag(ds)?' holi':''}">${d}${holLabel(ds)}${hasEv?`<span class="cal-add" title="在這天新增課程" onclick="event.stopPropagation();calAdd('${ds}')">＋</span>`:''}</div>${chips}</div>`;}
   h+='</div>';document.getElementById('cal-body').innerHTML=h;
 }
 function renderWeek(){
@@ -3199,7 +3281,9 @@ function renderOverviewWeek(el, DWF){
   const todStr = now.ymd();
   const rLabel = dates[0].toLocaleDateString("zh-TW",{month:"short",day:"numeric"}) + " – " + dates[6].toLocaleDateString("zh-TW",{month:"short",day:"numeric"});
   document.getElementById("cal-lbl").textContent = rLabel;
-  const teachers = S.teachers;
+  // 管理員自己的課也列出來；老師看到的名單依權限，自己排最前
+  let teachers = [{id:ADMIN_ID,name:tn(ADMIN_ID)}].concat(S.teachers).filter(function(t){ return isAdm()||t.id===cur.id||canSee(cur.id,t.id); });
+  if(!isAdm()) teachers = teachers.filter(function(t){return t.id===cur.id;}).concat(teachers.filter(function(t){return t.id!==cur.id;}));
   const weekEvs = {};
   dates.forEach(function(d){ weekEvs[d.ymd()] = getEventsForDate(d.ymd()); });
 
@@ -3259,11 +3343,14 @@ function renderOverviewWeek(el, DWF){
   teachers.forEach(function(t){
     const hasWeek = dates.some(function(d){ return weekEvs[d.ymd()].some(function(ev){ return ev.tid===t.id; }); });
     const tr = document.createElement("tr");
-    tr.style.cssText = "border-bottom:1px solid var(--bdr)" + (hasWeek?"":";opacity:.45");
+    const mine = t.id===cur.id, addable = canAddFor(t.id);
+    tr.style.cssText = "border-bottom:1px solid var(--bdr)" + (hasWeek||addable?"":";opacity:.45");
+    if(mine) tr.className = "ov-me";
     // Name cell
     const nameTd = document.createElement("td");
     nameTd.style.cssText = "padding:6px 10px;font-weight:" + (hasWeek?"600":"400") + ";font-size:.78rem;color:" + (hasWeek?"var(--navy)":"var(--muted)") + ";position:sticky;left:0;background:var(--w);border-right:2px solid var(--bdr)";
-    nameTd.textContent = t.name;
+    nameTd.textContent = t.name + (mine&&!isAdm()?"（我）":"");
+    if(mine) nameTd.style.background = "#fef9c3";
     tr.appendChild(nameTd);
     // Day cells
     dates.forEach(function(d){
@@ -3271,6 +3358,11 @@ function renderOverviewWeek(el, DWF){
       const tEvs = weekEvs[ds].filter(function(ev){ return ev.tid===t.id; });
       const td = document.createElement("td");
       td.style.cssText = "padding:3px;vertical-align:top;background:" + (isT?"rgba(37,99,235,.04)":"");
+      if(addable){
+        td.className = "ov-add"; td.title = "按一下新增 " + t.name + " 的課";
+        td.onclick = (function(s,id){ return function(){ calAdd(s,id); }; })(ds,t.id);
+        td.onmouseenter = (function(s,id){ return function(){ _calHover={ds:s,tid:id}; }; })(ds,t.id);
+      } else td.onmouseenter = function(){ _calHover=null; };
       if(tEvs.length){
         tEvs.forEach(function(ev){
           const bc = ev.type==="rec"?"rgba(16,185,129,.18)":ev.type==="pend"?"rgba(245,158,11,.18)":"rgba(37,99,235,.14)";
@@ -3278,7 +3370,8 @@ function renderOverviewWeek(el, DWF){
           const chip = document.createElement("div");
           chip.style.cssText = "background:" + bc + ";border-left:2px solid " + bl + ";border-radius:3px;padding:2px 4px;margin-bottom:2px;font-size:.64rem;line-height:1.4;cursor:pointer;overflow:hidden";
           chip.innerHTML = "<div style='font-weight:600;white-space:nowrap'>" + ev.start + "–" + ev.end + "</div><div style='white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90px'>" + ev.label + "</div>";
-          chip.onclick = (function(s){ return function(){ showDay(s); }; })(ds);
+          chip.className = "ov-chip" + (_calSel&&_calSel.ds===ds&&_calSel.ev.srcId===ev.srcId&&_calSel.ev.tid===ev.tid&&_calSel.ev.start===ev.start?" sel":"");
+          chip.onclick = (function(s,e){ return function(x){ x.stopPropagation(); document.querySelectorAll(".ov-chip.sel").forEach(function(c){c.classList.remove("sel");}); chip.classList.add("sel"); calSelect(e,s); showDay(s,e.tid,e); }; })(ds,ev);
           td.appendChild(chip);
         });
       } else {
@@ -3325,11 +3418,14 @@ function renderDay(){
 }
 
 function calDayNav(d){if(!calDay)calDay=new Date().ymd();const dt=new Date(calDay);dt.setDate(dt.getDate()+d);calDay=dt.ymd();if(calView==='overview'){renderCal();}else{renderDay();}}
-function showDay(ds){
+function showDay(ds,firstTid,selEv){
   window._cds=ds;
-  const evs=getEventsForDate(ds);if(!evs.length)return;
+  let evs=getEventsForDate(ds);if(!evs.length)return;
+  // 從某位老師的課點進來：他的課排最前面（點到的那堂第一），其餘照原順序
+  if(firstTid){const rank=e=>e.tid!==firstTid?2:(selEv&&e.srcId===selEv.srcId&&e.start===selEv.start?0:1);evs=evs.map((e,i)=>({e,i})).sort((a,b)=>rank(a.e)-rank(b.e)||a.i-b.i).map(o=>o.e);}
+  window._dayEvs=evs;
   document.getElementById('day-title').textContent='📅 '+ds;
-  document.getElementById('day-body').innerHTML=evs.map(ev=>{
+  document.getElementById('day-body').innerHTML=evs.map((ev,_i)=>{
     let badge='',rows='',btn='';
     const showPriv=isAdm()||(cur&&cur.id===ev.tid);
     let feeRow='';
@@ -3370,7 +3466,7 @@ function showDay(ds){
       if(isAdm()&&ev.req){btn=`<div style="display:flex;gap:5px;margin-top:8px;flex-wrap:wrap"><button class="btn bg bsm" onclick="openEditEvent('take','${ev.req.id}',${ev.si})">✏️ 編輯代課</button><button class="btn bdel bsm" onclick="closeOv('ov-day');deleteRequest('${ev.req.id}')">🗑 刪除申請</button></div>`;}
     }
     const isOwn = cur && ev.tid===cur.id;
-    return`<div style="border:1px solid ${isOwn?'var(--blue)':'var(--bdr)'};border-radius:var(--r);padding:11px;margin-bottom:9px;${isOwn?'background:rgba(37,99,235,.04)':''}"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><strong style="font-size:.87rem;${isOwn?'color:var(--blue)':''}">${ev.label}</strong>${badge}</div><div class="ir"><span class="il">時間</span><span class="iv">${ev.start}–${ev.end}</span></div>${rows}${btn}</div>`;
+    return`<div style="border:1px solid ${isOwn?'var(--blue)':'var(--bdr)'};border-radius:var(--r);padding:11px;margin-bottom:9px;${isOwn?'background:rgba(37,99,235,.04)':''}"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><strong style="font-size:.87rem;${isOwn?'color:var(--blue)':''}">${ev.label}</strong>${badge}</div><div class="ir"><span class="il">時間</span><span class="iv">${ev.start}–${ev.end}</span></div>${rows}${btn}${(ev.type==='reg'||ev.type==='rec'||ev.type==='spot')&&(isAdm()||isOwn)?`<div style="margin-top:8px"><button class="btn bg bsm" onclick="calCopyAt('${ds}',${_i})">📋 複製這堂到別天</button></div>`:''}</div>`;
   }).join('');
   openOv('ov-day');
 }
@@ -3813,6 +3909,7 @@ function ncDayPicker(ds){
 
 function openNcCalDay(ds){
   // Click on empty space = new event
+  _qaTid=null;document.getElementById('qa-tid-row').style.display='none';document.getElementById('qa-date-lbl').textContent='';
   document.getElementById('qa-date').value=ds;
   document.getElementById('qa-start').value='08:00';
   document.getElementById('qa-end').value='09:00';
@@ -3830,6 +3927,7 @@ function openNcCalDay(ds){
   openOv('ov-nc-quick-add');
 }
 function openNcEditEvent(src,id,date,start,end,dept,branch,grade){
+  _qaTid=null;document.getElementById('qa-tid-row').style.display='none';document.getElementById('qa-date-lbl').textContent='';
   window._ncEditId=id; window._ncEditSrc=src;
   document.getElementById('qa-date').value=date;
   document.getElementById('qa-start').value=start;
@@ -5860,6 +5958,7 @@ function isHoliday(ds, tid, recId){
       <button class="mcls" onclick="closeOv('ov-nc-quick-add')">✕</button>
     </div>
     <div class="mb">
+      <div class="fg" id="qa-tid-row" style="display:none;margin-bottom:8px"><label>授課老師</label><select id="qa-tid" onchange="qaTidChange()"></select></div>
       <div class="gr g2">
         <div class="fg"><label>日期</label><input type="date" id="qa-date" /></div>
         <div class="gr g2" style="margin-bottom:0">
